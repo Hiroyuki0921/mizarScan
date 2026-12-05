@@ -1,0 +1,68 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>mizarScan API Lab 通信テスト（検証用）</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#edf2f6;color:#193047;font:15px/1.5 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+h1{font-size:18px;margin:0}.sub{font-size:12px;color:#526879;margin:0}
+.warn{background:#fff5df;border-radius:9px;padding:10px;font-size:12px;color:#77501a;margin:0}
+.card{background:white;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+label{font-size:13px;font-weight:650}
+input{font:14px ui-monospace,Menlo,monospace;width:100%;padding:10px;border:1px solid #a7b7c4;border-radius:9px;min-height:44px}
+.btnrow{display:flex;gap:8px}.btnrow>*{flex:1}
+button{font:inherit;font-weight:650;border:0;border-radius:11px;background:#e7eef3;color:#193047;padding:11px 8px;min-height:48px;cursor:pointer;touch-action:manipulation}
+button.primary{background:#087d79;color:white}button:disabled{opacity:.45;cursor:default}
+#urlMsg{font-size:12px;margin:0;color:#3e5969}.err{color:#b3261e!important;font-weight:650}
+#verdict{font-size:16px;font-weight:700;margin:0}#verdict.ok{color:#05625f}#verdict.ng{color:#b3261e}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px}dt{color:#617685}dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+pre{margin:0;background:#f3f7fa;border-radius:9px;padding:8px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
+p.note{font-size:12px;color:#3e5969;margin:0}
+</style></head><body><main>
+<h1>mizarScan API Lab 通信テスト</h1>
+<p class="sub">方式B 通信成立性確認用の検証ページ（開発用・本番機能ではありません）</p>
+<p class="warn">API Lab（試験用）の /exec URL のみ入力してください。実データ・本番の接続先は使用しないでください。入力したURLは保存せず（このページを閉じる・再読み込みすると消去）、認証情報は送信しません。送信本文は {"action":"ping"} のみです。</p>
+<section class="card" aria-label="接続先">
+<label for="url">API Lab /exec URL</label>
+<input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+<p id="urlMsg">https://script.google.com/macros/s/{ID}/exec 形式のみ送信できます。</p>
+<div class="btnrow"><button class="primary" id="send" disabled>ping送信（POST）</button><button id="clear">結果を消去</button></div>
+</section>
+<section class="card" aria-label="結果" aria-live="polite">
+<p id="verdict">未送信</p>
+<dl id="meta"></dl>
+<div id="bodyBox" hidden><label>応答本文（<span id="bodyKind"></span>）</label><pre id="body"></pre></div>
+<p class="note">送信条件：POST / Content-Type: text/plain / credentials: omit / mode: cors / redirect: follow / cache: no-store / referrer なし / タイムアウト <span id="tmo"></span>秒。ブラウザはCORS拒否・DNS失敗・接続失敗の詳細を区別して開示しないため、いずれも「通信エラー」と表示します。応答先URLはホスト名のみ表示します。</p>
+</section>
+</main><script>
+'use strict';
+/* 方式B 通信成立性確認（検証用）。URLはメモリ上のみで保持し、localStorage・Cookie等に保存しない。認証情報は送らない。 */
+const $=id=>document.getElementById(id);
+const LAB={timeout:20000,maxShow:20000};
+const STOCK_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{16,256}\/exec$/;
+function validExecUrl(u){if(typeof u!=='string'||u.length>300||!STOCK_RE.test(u))return false;try{const x=new URL(u);return x.href===u&&x.protocol==='https:'&&x.hostname==='script.google.com'&&x.port===''&&x.username===''&&x.password===''&&x.search===''&&x.hash===''&&('https://script.google.com'+x.pathname)===u;}catch(e){return false;}}
+let inflight=false,seq=0;
+function urlState(){const u=$('url').value.trim(),v=validExecUrl(u);$('send').disabled=inflight||!v;const m=$('urlMsg');
+ m.textContent=!u?'https://script.google.com/macros/s/{ID}/exec 形式のみ送信できます。':v?'形式OK。「ping送信」を押すと送信します。':'送信できません：https://script.google.com/macros/s/{ID}/exec の形式と完全一致するURLのみ許可します（クエリ・空白・別ホスト等は不可）。';m.classList.toggle('err',!!u&&!v);return v?u:'';}
+function setMeta(rows){const dl=$('meta');dl.replaceChildren();for(const [a,b] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=String(b);dl.append(dt,dd);}}
+function verdict(t,good){const e=$('verdict');e.textContent=t;e.className=good===true?'ok':good===false?'ng':'';}
+function showBody(kind,text){$('bodyBox').hidden=text===null;$('bodyKind').textContent=kind||'';$('body').textContent=text===null?'':text;}
+function hostOf(u){try{return new URL(u).host||'（不明）';}catch(e){return '（不明）';}}
+function clearAll(){seq++;verdict('未送信',null);setMeta([]);showBody('',null);}
+async function ping(){const url=urlState();if(!url||inflight)return;inflight=true;urlState();const my=++seq;const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),LAB.timeout);
+ const sentAt=new Date(),t0=performance.now();verdict('送信中…',null);setMeta([['送信日時',sentAt.toLocaleString('ja-JP')]]);showBody('',null);
+ const base=()=>[['送信日時',sentAt.toLocaleString('ja-JP')],['所要時間',Math.round(performance.now()-t0)+' ms']];
+ try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ping'}),credentials:'omit',mode:'cors',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
+  const text=await res.text();if(my!==seq)return;const ct=res.headers.get('content-type')||'（なし）';
+  let json,parsed=false;try{json=JSON.parse(text);parsed=true;}catch(e){}
+  const meta=base().concat([['HTTPステータス',res.status+(res.statusText?' '+res.statusText:'')],['response.ok',res.ok],['response.type',res.type],['リダイレクト',res.redirected?'あり':'なし'],['応答先ホスト',hostOf(res.url)],['Content-Type',ct],['本文サイズ',text.length+' 文字']]);
+  setMeta(meta);
+  if(!res.ok)verdict('HTTPエラー（'+res.status+'）：通信は届いたが失敗応答です',false);
+  else if(parsed)verdict('成功：JSON応答を受信しました',true);
+  else verdict('応答は受信したがJSONではありません',false);
+  const shown=parsed?JSON.stringify(json,null,2):text;showBody(parsed?'JSON':'テキスト（JSON解析不可）',shown.length>LAB.maxShow?shown.slice(0,LAB.maxShow)+'\n…（以下省略）':shown);
+ }catch(e){if(my!==seq)return;const to=e&&e.name==='AbortError';
+  setMeta(base().concat([['エラー名',(e&&e.name)||'不明'],['メッセージ',(e&&e.message)||'不明']]));
+  verdict(to?'タイムアウト（'+LAB.timeout/1000+'秒以内に応答なし）':'通信エラー：応答を読み取れません（CORS拒否・ネットワーク不通・URL誤り等）',false);showBody('',null);
+ }finally{clearTimeout(timer);inflight=false;urlState();}}
+$('url').addEventListener('input',urlState);$('send').onclick=ping;$('clear').onclick=clearAll;
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ping();}});
+$('tmo').textContent=LAB.timeout/1000;urlState();
+</script></body></html>

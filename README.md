@@ -197,6 +197,7 @@ GPTは企画・相談・要件定義・開発管理、Claude Codeは実装・自
 - `CLAUDE.md`：Claude Code向けの参照先と実装ルール。
 - `index.html`：現行アプリ。変更は承認された実装タスクでのみ行う。
 - `assets/mizarScan-logo.webp`：正式ロゴ（1点のみ）。
+- `apilab.html`：方式B 通信成立性確認用の検証ページ（開発用。アプリ本体・方式Aとは独立し、`index.html`からリンクしない）。入力したmizarStock API Labの `/exec` URL（3.2と同じ形式検証）へ `fetch` でPOST（`Content-Type: text/plain`、`credentials: omit`、`mode: cors`、本文 `{"action":"ping"}`）し、JSON応答・HTTPエラー・通信エラー（CORS含む）・タイムアウトを表示する。URLは保存しない（メモリ上のみ）。認証情報・実データは扱わない。応答先URLはホスト名のみ表示。実GASでの成立は未検証。
 - タスクはPRや開発指示に記載する。毎回のTASK.md・報告書ファイルの新設は不要。変更履歴はGitHubを利用し、必要時に追加する。
 - 0.2のカメラ起動直後のステータス文言の誤りは、Ver.0.3で「カメラを起動中…」へ修正済み。エラー診断表示（動作環境・エラー名）は維持し、診断行は「詳細」パネルへ移動した。
 
