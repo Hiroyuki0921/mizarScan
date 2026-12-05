@@ -248,6 +248,8 @@ $('cfgClear').onclick=()=>{if(!stockCfg)return;if(!window.confirm('mizarStockの
 const SD_MOCK=/(?:^|[?&])stockmock=1(?:&|$)/.test(location.search),SD_TIMEOUT=20000,SD_DUP_MS=10000;
 const SD_ST={REPORTED_POSITIVE:1,REPORTED_ZERO:1,REPORTED_NEGATIVE:1,NO_RECORD:1,UNVERIFIED:1},SD_SUP={normal:'通常出荷',limited:'限定出荷',stopped:'供給停止',UNKNOWN:'不明'};
 const SD_MSG={NOT_FOUND:['Stock未登録','warn','このGTINはStockに登録されていません。'],UNVERIFIED:['Stock未確認','warn','Stockで商品を確認できません（確定しません）。'],AMBIGUOUS:['Stock複数候補','warn','Stockで複数の候補があります（確定しません）。'],INVALID_GTIN:['GTIN不正','bad','StockがGTINを不正と判定しました。'],ERROR:['Stockエラー','bad','Stock側でエラーが発生しました。時間をおいて再照会してください。']};
+/* 列挙値の検証：文字列かつ列挙表自身のプロパティのみ許可（toString・constructor・__proto__等の継承プロパティを受け入れない） */
+const sdIn=(t,v)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(t,v);
 let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdLoginBusy=false,sdView=null,sdLoginGen=0,sdLoginEp='',sdSid=0;
 /* リンク：連携契約で確認できた固定検索先のホストのみ表示する。契約v1では未確定のため空（リンクは表示しない）。 */
 const SD_LINK_HOSTS=[];
@@ -302,7 +304,7 @@ async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBtn();sdBox
  if(sdAuth===a&&!sdAuthed()){sdBtn();return;}
  const cur=gen===sdGen&&seq===resultSeq&&lastGTIN===g&&sdAuth===a&&sdOn();
  if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('ログインが失効しました（AUTH_REQUIRED）。再ログインしてください。');
-  else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):SD_MSG[r.j.status]?{status:r.j.status}:{err:sdCommErr('BAD')};
+  else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):sdIn(SD_MSG,r.j.status)?{status:r.j.status}:{err:sdCommErr('BAD')};
    if(!res.err)sdLast={g,sid:a.sid,t:Date.now(),res};sdShow(res,g,'');}}
  const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);sdBtn();}
 const sdS=(v,n)=>v===null||v===undefined?null:typeof v==='string'&&v.length<=n?v:undefined,sdObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -310,12 +312,12 @@ function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sd
  const prod={name:sdS(P.name,200),maker:sdS(P.maker,120),spec:sdS(P.spec,200),yj:sdS(P.yj,20),pack:sdS(P.pack,200),packQty:P.packQty===null||P.packQty===undefined?null:(typeof P.packQty==='number'&&Number.isFinite(P.packQty))||sdS(P.packQty,40)?String(P.packQty):undefined};
  if(!prod.name||Object.values(prod).some(v=>v===undefined))return null;const stores=[];
  for(const s of I.stores){if(!sdObj(s))return null;const o={name:sdS(s.name,80),state:s.state,quantity:s.quantity,unit:sdS(s.unit,20),asOf:sdS(s.asOf,40),stale:s.stale};
-  if(!o.name||!SD_ST[o.state]||!(o.quantity===null||(typeof o.quantity==='number'&&Number.isFinite(o.quantity)))||o.unit===undefined||o.asOf===undefined||typeof o.stale!=='boolean')return null;
+  if(!o.name||!sdIn(SD_ST,o.state)||!(o.quantity===null||(typeof o.quantity==='number'&&Number.isFinite(o.quantity)))||o.unit===undefined||o.asOf===undefined||typeof o.stale!=='boolean')return null;
   /* 数量と報告状態の整合：POSITIVE>0・ZERO=0・NEGATIVE<0（いずれも数値）、NO_RECORDはnull。UNVERIFIEDは数量を表示しない。矛盾は応答全体を不正として表示しない */
   const q=o.quantity,okQ=o.state==='REPORTED_POSITIVE'?typeof q==='number'&&q>0:o.state==='REPORTED_ZERO'?q===0:o.state==='REPORTED_NEGATIVE'?typeof q==='number'&&q<0:o.state==='NO_RECORD'?q===null:true;if(!okQ)return null;stores.push(o);}
  const num=v=>v===null||v===undefined?null:typeof v==='number'&&Number.isFinite(v)?v:undefined,cov=I.adoptionCoverage===null||I.adoptionCoverage===undefined?null:typeof I.adoptionCoverage==='number'&&Number.isFinite(I.adoptionCoverage)?String(I.adoptionCoverage):sdS(I.adoptionCoverage,40);
  const sup={state:U.state,asOf:sdS(U.asOf,40),source:sdS(U.source,120),refErr:U.referenceError===null||U.referenceError===undefined||U.referenceError===false?null:U.referenceError===true?'あり':sdS(U.referenceError,120)};
- if(!SD_SUP[sup.state]||sup.asOf===undefined||sup.source===undefined||sup.refErr===undefined||cov===undefined||num(I.storeCount)===undefined)return null;
+ if(!sdIn(SD_SUP,sup.state)||sup.asOf===undefined||sup.source===undefined||sup.refErr===undefined||cov===undefined||num(I.storeCount)===undefined)return null;
  /* linksの形・許可先は契約で未確定：配列{label,url}またはオブジェクト{名前:URL}のうち、https・SD_LINK_HOSTSに一致するものだけ表示（現状は表示なし）。照会結果全体は棄却しない */
  let links=[];const lk=(label,url)=>{if(links.length>=10||!sdS(label,40)||typeof url!=='string'||url.length>500)return;try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&SD_LINK_HOSTS.includes(u.hostname))links.push({label,url:u.href});}catch(e){}};
  if(Array.isArray(j.links)){for(const l of j.links)if(sdObj(l))lk(l.label,l.url);}else if(sdObj(j.links)){for(const k of Object.keys(j.links))lk(k,j.links[k]);}
