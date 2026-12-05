@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.6 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.7 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* hidden属性を個別のdisplay指定より常に優先する */
 html,body{margin:0;height:100%}
@@ -50,6 +50,17 @@ progress{width:100%;height:10px}.file.dis{opacity:.45;pointer-events:none}
 /* ストックモード：mizarStock専用画面へのリンク（方式A）。照会結果はStock側で表示する */
 .stocklink{margin-top:6px;display:flex;align-items:center;gap:8px}
 #stockGo{flex:none;background:#0e3a5c;color:white;padding:8px 12px;min-height:44px}
+#sdGo{flex:none;background:#087d79;color:white;padding:8px 10px;min-height:44px}
+/* 方式B：Stock直接照会の結果（端末内マスター照合とは別枠で表示） */
+.sd{margin-top:6px;border:1.5px solid #0e3a5c;border-radius:10px;padding:6px 8px;background:#f5f9fc}
+.sdtop{display:flex;align-items:center;gap:6px;min-width:0}
+#sdName{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mocktag{flex:none;font-size:10px;font-weight:800;color:#fff;background:#b3261e;border-radius:6px;padding:2px 5px}
+#sdStores{margin:3px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;font-variant-numeric:tabular-nums}
+#sdStores li{white-space:nowrap}#sdStores .w{color:#b3261e;font-weight:650}#sdStores .m{color:#617685}
+#sdSub{margin:2px 0 0;font-size:11px;color:#3e5969;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sdcfg input[type=text],.sdcfg input[type=password]{font:15px system-ui,sans-serif;width:100%;padding:9px;border:1px solid #a7b7c4;border-radius:9px;min-height:44px;margin-top:6px}
+.mockbar{background:#b3261e;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:6px 8px;margin:0}
 #stockMsg{flex:1;min-width:0;margin:0;font-size:11px;color:#3e5969;overflow-wrap:anywhere;line-height:1.35}
 .cfgurl{font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;background:white;border-radius:8px;padding:6px 8px;margin:4px 0 0}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}.btnrow>*{flex:1}
@@ -78,10 +89,12 @@ fieldset{border:1px solid #c6d5df;border-radius:11px;margin:0;padding:8px 12px}l
 .panel .close{width:100%;font-size:16px}
 a{color:#087d79}
 /* 低い画面（iPhone SE＋Safariバー等）向けの詰め表示。情報は省略せず余白・文字サイズのみ調整 */
-@media (max-height:700px){main{gap:6px}h1 img{height:31px}.view{min-height:96px}.result{padding:8px 10px}#gtin{font-size:18px}#medName{font-size:16px}.med{margin-bottom:4px;padding-bottom:4px}.meta{margin-top:4px}.rawline{margin-top:4px}#rawShort{-webkit-line-clamp:1}#note{margin-top:4px}.search{margin-top:6px}.search button{padding:6px 4px;min-height:40px}.stocklink{margin-top:4px}}
+@media (max-height:700px),(max-width:359px){.result.sdon .rawline{display:none}.result.sdon #stockMsg,.result.sdon #sdSub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.result.sdon #sdSub{-webkit-line-clamp:1}}
+@media (max-width:359px){.result.sdon #note{font-size:11px}.result.sdon #stockMsg{font-size:10px}.result.sdon .meta{margin-top:2px}#sdStores{gap:1px 8px}}
+@media (max-height:700px){.sd{margin-top:4px;padding:4px 7px}main{gap:6px}h1 img{height:31px}.view{min-height:96px}.result{padding:8px 10px}#gtin{font-size:18px}#medName{font-size:16px}.med{margin-bottom:4px;padding-bottom:4px}.meta{margin-top:4px}.rawline{margin-top:4px}#rawShort{-webkit-line-clamp:1}#note{margin-top:4px}.search{margin-top:6px}.search button{padding:6px 4px;min-height:40px}.stocklink{margin-top:4px}}
 @media (max-height:600px){main{gap:4px}.view{min-height:72px}.view:not(.live){min-height:34px}.actions button,.actions .file{min-height:46px}#gtin{font-size:17px}#medName{-webkit-line-clamp:1;font-size:15px}.med{margin-bottom:3px;padding-bottom:3px}.chip{padding:1px 6px;margin-top:1px}#medName.dim{font-size:12px}#medSub{margin-top:0;font-size:11px}#stName{font-size:13px}.stgrid{margin-top:2px}.hint{margin-top:2px}}
 </style></head><body><main>
-<header><div class="brand"><h1><img src="assets/mizarScan-logo.webp" alt="mizarScan" width="760" height="277"></h1><span class="ver" id="ver">Ver.0.6</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
+<header><div class="brand"><h1><img src="assets/mizarScan-logo.webp" alt="mizarScan" width="760" height="277"></h1><span class="ver" id="ver">Ver.0.7</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
 <div class="view" id="view"><span class="placeholder">「スキャン開始」でカメラを起動<br>または写真から読み取り</span><video id="video" playsinline muted></video><div class="guide"></div><button id="torch" disabled>ライト</button></div>
 <p class="status" id="status" role="status" aria-live="polite">JavaScriptが実行されていません。このファイルを直接プレビューせず、HTTPSのWebページとしてSafariで開いてください。</p>
 <section class="result" aria-label="読み取り結果">
@@ -90,7 +103,8 @@ a{color:#087d79}
 <div class="meta"><div><span class="lbl">形式</span><b id="format">—</b></div><div><span class="lbl">期限（AI 17）</span><b id="expiry">—</b></div><div><span class="lbl">ロット（AI 10）</span><b id="lot">—</b></div></div>
 <div class="rawline"><div style="flex:1;min-width:0"><span class="lbl">原文</span><p id="rawShort">—</p></div><button class="link" id="openRaw">全文・詳細</button></div>
 <p id="note"></p>
-<div class="stocklink" id="stockRow" hidden><button id="stockGo" disabled>mizarStockで在庫照会↗</button><p id="stockMsg">有効なGTINを読み取ると照会できます。</p></div>
+<div class="stocklink" id="stockRow" hidden><button id="sdGo" hidden disabled>直接照会</button><button id="stockGo" disabled>mizarStockで在庫照会↗</button><p id="stockMsg">有効なGTINを読み取ると照会できます。</p></div>
+<div class="sd" id="sd" hidden aria-live="polite"><div class="sdtop"><span class="chip" id="sdState">—</span><span id="sdName"></span><span class="mocktag" id="sdMockTag" hidden>モック・架空</span></div><ul id="sdStores"></ul><p id="sdSub"></p></div>
 <div class="search" role="group" aria-label="GTIN検索・PMDA添文"><button id="sExact" disabled>完全一致</button><button id="sPMDA" disabled>＋PMDA</button><button id="sDSJP" disabled>＋DSJP</button><button id="pmdaLink" disabled>PMDA添文↗</button></div>
 <p class="hint" id="searchHint">検証済みGTINがある場合のみ検索できます。</p>
 </section>
@@ -109,6 +123,15 @@ a{color:#087d79}
 <label class="opt"><input type="checkbox" id="cfgAllowGtin">照会URLにGTINを含める</label>
 <p>組織で許可された場合のみONにしてください。OFFの場合はGTINをコピーし、mizarStockの照会画面だけを開きます。</p>
 <p id="cfgState">接続設定はこの端末のブラウザ内に保存されます（接続先URL・環境名・GTIN送信許可のみ。パスワード・トークン・在庫情報・画像は保存しません）。承認済み端末でのみ登録してください。</p>
+<div class="sdcfg" id="sdCfg"><h3 style="margin-top:8px">直接照会（方式B・検証中）</h3>
+<p class="mockbar" id="sdMockBar" hidden>モック動作中：表示はすべて架空データです（実在庫・実店舗ではありません）。試験用ID「mock」／パスワード「mock」。</p>
+<label class="opt"><input type="checkbox" id="sdEnable">登録済みの接続先を直接照会に使う（承認済みAPIの場合のみ）</label>
+<p id="sdAuthState">直接照会：未設定</p>
+<input type="text" id="sdId" placeholder="STOREログインID" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64">
+<input type="password" id="sdPw" placeholder="パスワード" autocomplete="off" maxlength="128">
+<div class="btnrow" style="margin-top:8px"><button id="sdLogin" disabled>ログイン</button><button id="sdLogout" disabled>ログアウト</button></div>
+<p>ストックモードでログイン中のみ、読み取ったGTIN（14桁）だけを送信して在庫を照会します。パスワードは保存しません。ログイン状態はこのページを開いている間だけ有効で、再読み込みすると再ログインが必要です。</p>
+</div>
 </fieldset>
 <fieldset id="mBox"><legend>医薬品マスター管理</legend>
 <p id="mInfo">確認中…</p>
@@ -132,14 +155,15 @@ a{color:#087d79}
 <div class="btnrow"><button class="primary" id="cfgOk" hidden>登録する</button><label class="file" id="cfgFileLabel">画像から読む<input type="file" id="cfgFile" accept="image/*"></label><button id="cfgCancel">キャンセル</button></div>
 </div></div>
 <div class="sheet" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="panel"><h2 id="infoTitle">詳細・注意事項</h2>
+<section id="sdSec" hidden><h3>Stock直接照会</h3><div id="sdDetail"></div></section>
 <section><h3>医薬品情報（マスター照合）</h3><div id="medDetail"><p>—</p></div></section>
 <section><h3>読み取り原文（全文）</h3><pre id="rawFull">—</pre></section>
 <div class="warn">医薬品名等はマスターとの照合結果であり、製品の一致を保証しません。必ず現物の表示と照合してください。CC-A合成部分は未対応。期限・ロットが表示されない場合、情報が存在しないとは限りません。調剤包装・販売包装のGTINは異なります。チェックディジット検証はコード形式の確認であり、製品の一致を保証しません。試作版のため調剤・在庫確定には使わないでください。</div>
 <p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語は、医薬品マスターで一意に照合できた場合は販売名・規格、それ以外はGTINと、「PMDA」「DSJP」のみです。「PMDA添文↗」はPMDAの電子添文（GS1コード）ページを新しいタブで直接開きます（全包装への対応や製品の一致は保証しません）。検索結果は必ず現物と照合してください。</p>
 <p>PTPは光の反射を避け、バーコード全体を枠内へ。ピントが合う距離で保持してください。</p>
-<p>画像・読み取り結果はこのページ内で処理され、アプリから外部に送信・永続保存しません。端末内に保存するのは設定（モード・成功音）、mizarStock接続設定、取り込んだ医薬品マスターのみです。医薬品マスターとの照合は端末内で行い、外部に送信しません。ストックモードの在庫照会は、ボタンを押したときだけmizarStockの照会画面を新しいタブで開きます。GTINをURLに含めるのは設定で許可した場合のみです。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
+<p>画像・読み取り結果はこのページ内で処理され、永続保存しません（直接照会を有効にした場合のGTIN送信を除き、外部に送信しません）。端末内に保存するのは設定（モード・成功音）、mizarStock接続設定、取り込んだ医薬品マスターのみです。医薬品マスターとの照合は端末内で行い、外部に送信しません。ストックモードの在庫照会は、ボタンを押したときだけmizarStockの照会画面を新しいタブで開きます。GTINをURLに含めるのは設定で許可した場合のみです。直接照会（方式B・検証中）は、ストックモードで利用者が有効化してログインした場合のみ、読み取ったGTIN（14桁）だけを登録済みの接続先へ送信します。ロット・期限・画像は送信しません。パスワード・トークン・在庫情報は保存せず、再読み込みで再ログインが必要です。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
 <p id="diagnostic">動作環境：未確認（プレビューではカメラは動作しません）</p>
-<p>mizarScan Ver.0.6 / ZXing-WASM 2.2.0 / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
+<p>mizarScan Ver.0.7 / ZXing-WASM 2.2.0 / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
 <button class="primary close" data-close>閉じる</button></div></div>
 <script>
 'use strict';
@@ -164,8 +188,8 @@ function usableGTIN(g){return typeof g==='string'&&validGTIN(g)&&!/^0{14}$/.test
 function pmdaURL(g){return usableGTIN(g)?'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/'+g:'';}
 function setSearch(on){for(const id of ['sExact','sPMDA','sDSJP','pmdaLink'])$(id).disabled=!on;$('searchHint').textContent=on?'検索結果は必ず現物と照合してください。':'検証済みGTINがある場合のみ検索できます。';}
 function setRaw(t){$('rawShort').textContent=t;$('rawFull').textContent=t;}
-function clearResult(){resultSeq++;lastGTIN='';$('gtin').textContent='—';$('gtin').className='none';for(const id of ['format','expiry','lot'])$(id).textContent='—';setRaw('—');$('note').textContent='';$('copy').disabled=true;setSearch(false);$('start').textContent='スキャン開始';stockUI();medReset();}
-function show(r){let p=parseResult(r);if(!usableGTIN(p.gtin))p.gtin='';resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(p.raw.replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。製品の一致は現物で確認。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();stockUI();medLookup(p.gtin,resultSeq);}
+function clearResult(){resultSeq++;lastGTIN='';$('gtin').textContent='—';$('gtin').className='none';for(const id of ['format','expiry','lot'])$(id).textContent='—';setRaw('—');$('note').textContent='';$('copy').disabled=true;setSearch(false);$('start').textContent='スキャン開始';stockUI();medReset();sdClearView();}
+function show(r){let p=parseResult(r);if(!usableGTIN(p.gtin))p.gtin='';resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(p.raw.replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。製品の一致は現物で確認。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();stockUI();medLookup(p.gtin,resultSeq);sdOnScan();}
 function stop(){epoch++;running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;light=false;$('view').classList.remove('live');$('start').disabled=false;$('stop').disabled=true;$('torch').disabled=true;$('torch').textContent='ライト';}
 function deadline(p,ms,msg){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(msg)),ms)})]).finally(()=>clearTimeout(timer));}
 async function init(){if(!engine){engine=(async()=>{if(!window.ZXingWASM?.readBarcodes){await deadline(new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/iife/reader/index.js';script.onload=resolve;script.onerror=()=>reject(Error('読み取りライブラリの通信に失敗しました。'));document.head.appendChild(script);}),15000,'ライブラリ取得がタイムアウトしました。');}if(!window.ZXingWASM?.readBarcodes)throw Error('読み取りライブラリが利用できません。');await deadline(Promise.resolve(ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/reader/'+p},fireImmediately:true})),20000,'WASMの準備がタイムアウトしました。');})().catch(e=>{engine=null;throw e});}return engine;}
@@ -189,10 +213,10 @@ function parseStockQR(text){let j;if(typeof text!=='string'||text.length>1024)re
  if(j.type!=='mizarStock')return {error:'mizarStock接続設定QRではありません'};if(j.schemaVersion!==1)return {error:'対応していない設定形式です（schemaVersion）'};
  if(keys!=='group,schemaVersion,type,url')return {error:'設定QRに不明な項目があります'};if(!validStockUrl(j.url))return {error:'接続先URLが許可された形式ではありません'};
  const g=cleanGroup(j.group);if(g===null)return {error:'環境名が不正です'};return {cfg:{url:j.url,group:g}};}
-function loadStockCfg(){stockCfg=null;try{const s=JSON.parse(localStorage.getItem(STOCK_KEY)||'null');if(s===null)return;const g=cleanGroup(s&&s.group);if(s&&typeof s==='object'&&validStockUrl(s.url)&&g!==null){stockCfg={url:s.url,group:g,allowGtin:s.allowGtin===true};}else cfgMsg('保存済みの接続設定が不正なため使用しません。QRで登録し直してください。',true);}catch(e){cfgMsg('保存済みの接続設定を読み込めません。QRで登録し直してください。',true);}}
+function loadStockCfg(){stockCfg=null;try{const s=JSON.parse(localStorage.getItem(STOCK_KEY)||'null');if(s===null)return;const g=cleanGroup(s&&s.group);if(s&&typeof s==='object'&&validStockUrl(s.url)&&g!==null){stockCfg={url:s.url,group:g,allowGtin:s.allowGtin===true};if(s.direct===true)stockCfg.direct=true;}else cfgMsg('保存済みの接続設定が不正なため使用しません。QRで登録し直してください。',true);}catch(e){cfgMsg('保存済みの接続設定を読み込めません。QRで登録し直してください。',true);}}
 function stockStored(){try{return {ok:true,v:localStorage.getItem(STOCK_KEY)};}catch(e){return {ok:false,v:undefined};}}
 /* 保存後に読み戻して一致を確認する。確認できない場合は成功扱いせず、再読み込みで旧設定（旧接続先・GTIN送信許可）が復活しないよう端末内の設定削除を試みる */
-function saveStockCfg(){const want=stockCfg?JSON.stringify({url:stockCfg.url,group:stockCfg.group,allowGtin:stockCfg.allowGtin}):null;let ok=false;
+function saveStockCfg(){const want=stockCfg?JSON.stringify(Object.assign({url:stockCfg.url,group:stockCfg.group,allowGtin:stockCfg.allowGtin},stockCfg.direct===true?{direct:true}:{})):null;let ok=false;
  try{if(want!==null)localStorage.setItem(STOCK_KEY,want);else localStorage.removeItem(STOCK_KEY);const g=stockStored();ok=g.ok&&g.v===want;}catch(e){ok=false;}
  if(ok){cfgMsg(stockCfg?'接続設定をこの端末に保存しました。':'接続設定を解除しました（端末内から削除済み）。',false);return true;}
  try{localStorage.removeItem(STOCK_KEY);}catch(e){}let g=stockStored();if(!(g.ok&&g.v===null)){try{localStorage.setItem(STOCK_KEY,'null');}catch(e){}g=stockStored();}
@@ -203,8 +227,9 @@ function cfgMsg(s,bad){const e=$('cfgState');e.textContent=s;e.classList.toggle(
 function cfgRender(){const c=stockCfg;$('cfgGroup').textContent=c?(c.group||'（名称なし）'):'未登録';$('cfgUrl').textContent='接続先：'+(c?c.url:'未登録');$('cfgClear').disabled=!c;$('cfgAllowGtin').checked=!!(c&&c.allowGtin);$('cfgAllowGtin').disabled=!c;}
 function stockLinkURL(c,g){if(!c||!validStockUrl(c.url)||!usableGTIN(g))return '';return c.url+'?view=scan'+(c.allowGtin===true?'&gtin='+g:'');}
 function stockUI(){cfgRender();$('stockRow').dataset.conn=stockCfg?'registered':'unregistered'; /* 認証切れ等はStock側で判定（方式Aでは検知しない） */
-const on=settings.mode==='stock';$('stockRow').hidden=!on;if(!on)return;const g=usableGTIN(lastGTIN);$('stockGo').disabled=!g;
- $('stockMsg').textContent=!stockCfg?'未接続：設定の「mizarStock接続設定」で接続設定QRを登録してください。':!g?'有効なGTINを読み取ると照会できます（'+(stockCfg.group||'登録済み環境')+'）。':stockCfg.allowGtin?'照会画面をGTIN付きで開きます。結果はmizarStock側で確認してください。':'GTINをコピーして照会画面を開きます（GTIN送信は未許可）。';}
+if(sdAuth&&sdAuth.ep!==sdEndpoint()){const a=sdAuth;sdAuth=null;clearTimeout(sdTimer);sdClearView();if(settings.mode==='stock'&&a.ep)sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});sdAuthMsg('接続先が変更されたためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);}
+sdRenderCfg();const on=settings.mode==='stock';$('stockRow').hidden=!on;const dOn=on&&!!sdEndpoint();$('sdGo').hidden=!dOn;$('stockGo').textContent=dOn?'Stock画面↗':'mizarStockで在庫照会↗';if(!on){sdClearView();return;}const g=usableGTIN(lastGTIN);$('stockGo').disabled=!g;$('sdGo').disabled=!g||sdBusy;
+ $('stockMsg').textContent=dOn?(sdAuth?'直接照会：ログイン中'+(SD_MOCK?'【モック・架空データ】':'')+'。読み取ると自動で照会します。':'直接照会：未ログイン（設定でログイン）。Stock画面↗は利用できます。'+(SD_MOCK?'【モック】':'')):!stockCfg?'未接続：設定の「mizarStock接続設定」で接続設定QRを登録してください。':!g?'有効なGTINを読み取ると照会できます（'+(stockCfg.group||'登録済み環境')+'）。':stockCfg.allowGtin?'照会画面をGTIN付きで開きます。結果はmizarStock側で確認してください。':'GTINをコピーして照会画面を開きます（GTIN送信は未許可）。';}
 $('stockGo').onclick=()=>{const g=lastGTIN;if(settings.mode!=='stock'||!usableGTIN(g)){stockUI();return;}
  if(stockCfg&&!validStockUrl(stockCfg.url)){stockCfg=null;cfgMsg('接続設定が不正なため無効化しました。QRで登録し直してください。',true);}
  if(!stockCfg){stockUI();status('mizarStockが未接続です。設定から接続設定QRを登録してください。');openSheet('settings');return;}
@@ -214,6 +239,101 @@ $('stockGo').onclick=()=>{const g=lastGTIN;if(settings.mode!=='stock'||!usableGT
  window.open(url,'_blank','noopener,noreferrer');};
 $('cfgAllowGtin').onchange=()=>{if(!stockCfg){$('cfgAllowGtin').checked=false;return;}stockCfg.allowGtin=$('cfgAllowGtin').checked;saveStockCfg();stockUI();};
 $('cfgClear').onclick=()=>{if(!stockCfg)return;if(!window.confirm('mizarStockの接続設定を解除しますか？'))return;stockCfg=null;saveStockCfg();stockUI();};
+/* 方式B：Stock直接照会（連携契約案 v1）。外部通信はストックモード・接続先の明示同意・ログイン済みの場合に限る。
+   トークンはこのページのメモリのみ（保存・URL・ログ出力なし）。送信するのはGTIN（14桁）のみ。応答はスキーマ検証しtextContentで描画する。
+   同時照会は1件、照会世代で古い応答を破棄。自動ハートビート・バックグラウンド延命なし。 */
+const SD_MOCK=/(?:^|[?&])stockmock=1(?:&|$)/.test(location.search),SD_TIMEOUT=20000,SD_DUP_MS=10000;
+const SD_ST={REPORTED_POSITIVE:1,REPORTED_ZERO:1,REPORTED_NEGATIVE:1,NO_RECORD:1,UNVERIFIED:1},SD_SUP={normal:'通常出荷',limited:'限定出荷',stopped:'供給停止',UNKNOWN:'不明'};
+const SD_MSG={NOT_FOUND:['Stock未登録','warn','このGTINはStockに登録されていません。'],UNVERIFIED:['Stock未確認','warn','Stockで商品を確認できません（確定しません）。'],AMBIGUOUS:['Stock複数候補','warn','Stockで複数の候補があります（確定しません）。'],INVALID_GTIN:['GTIN不正','bad','StockがGTINを不正と判定しました。'],ERROR:['Stockエラー','bad','Stock側でエラーが発生しました。時間をおいて再照会してください。']};
+let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdLoginBusy=false,sdView=null;
+function sdEndpoint(){return SD_MOCK?'mock:':(stockCfg&&stockCfg.direct===true&&validStockUrl(stockCfg.url)?stockCfg.url:'');}
+function sdOn(){return settings.mode==='stock'&&!!sdEndpoint();}
+function sdAuthed(){if(sdAuth&&(Date.now()>=sdAuth.expiresAt||sdAuth.ep!==sdEndpoint()))sdDrop('ログインの有効期限が切れました。再ログインしてください。');return !!sdAuth;}
+async function sdRpc(ep,body){if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
+ try{const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
+  const text=await res.text();if(text.length>500000)return {kind:'BAD'};let j;try{j=JSON.parse(text);}catch(e){return {kind:'BAD'};}
+  return j&&typeof j==='object'&&!Array.isArray(j)&&j.schemaVersion===1&&typeof j.status==='string'?{kind:'OK',j}:{kind:'BAD'};}
+ catch(e){return {kind:e&&e.name==='AbortError'?'TIMEOUT':'NETWORK'};}finally{clearTimeout(t);}}
+function sdCommErr(k){return k==='TIMEOUT'?'Stockから応答がありません（タイムアウト・認証エラーではありません）。':k==='BAD'?'Stockの応答形式が不正です。':k==='CONFIG'?'接続先が不正です。':'Stockと通信できません（通信失敗・認証エラーではありません）。';}
+/* 認証 */
+function sdAuthMsg(t,bad){const e=$('sdAuthState');e.textContent=t;e.classList.toggle('err',!!bad);}
+function sdRenderCfg(){const ep=sdEndpoint(),stock=settings.mode==='stock';$('sdMockBar').hidden=!SD_MOCK;$('sdEnable').checked=SD_MOCK||!!(stockCfg&&stockCfg.direct===true);$('sdEnable').disabled=SD_MOCK||!stockCfg;
+ const a=sdAuth&&Date.now()<sdAuth.expiresAt;$('sdLogin').disabled=sdLoginBusy||!ep||!stock||!!a;$('sdLogout').disabled=sdLoginBusy||!sdAuth;$('sdId').disabled=$('sdPw').disabled=!!a||!ep;
+ if(sdLoginBusy)return;const cur=$('sdAuthState').textContent,sticky=cur&&!cur.startsWith('直接照会：');if(!ep){if(!sticky)sdAuthMsg('直接照会：未設定（接続設定QRを登録し、上のチェックで直接照会を有効にしてください）',false);}
+ else if(a)sdAuthMsg('直接照会：ログイン中（'+sdAuth.id+'／有効期限 '+new Date(sdAuth.expiresAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'）'+(SD_MOCK?'【モック】':''),false);
+ else{if(sticky)return;sdAuthMsg(stock?'直接照会：未ログイン':'直接照会：ストックモードでログインできます',false);}}
+function sdSetAuth(a){sdAuth=a;clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth===a)sdDrop('ログインの有効期限が切れました。再ログインしてください。');},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
+function sdDrop(msg){sdAuth=null;clearTimeout(sdTimer);sdClearView();sdAuthMsg(msg,true);sdRenderCfg();stockUI();}
+async function sdLogin(){const ep=sdEndpoint();if(sdLoginBusy||!ep||settings.mode!=='stock'||sdAuthed())return;const id=$('sdId').value.trim(),pw=$('sdPw').value;$('sdPw').value='';
+ if(!id||id.length>64||!pw||pw.length>128){sdAuthMsg('IDとパスワードを入力してください。',true);return;}
+ sdLoginBusy=true;sdRenderCfg();sdAuthMsg('ログイン中…',false);const r=await sdRpc(ep,{schemaVersion:1,action:'login',id,password:pw});sdLoginBusy=false;
+ const j=r.j,good=r.kind==='OK'&&j.status==='OK'&&typeof j.token==='string'&&/^[0-9a-f]{64}$/.test(j.token)&&Number.isFinite(j.expiresAt)&&j.expiresAt>Date.now();
+ if(ep!==sdEndpoint()||settings.mode!=='stock'){if(good&&settings.mode==='stock')sdRpc(ep,{schemaVersion:1,action:'logout',token:j.token});sdAuthMsg('接続先またはモードが変更されたため、ログインを中止しました。',true);sdRenderCfg();return;}
+ if(good){sdSetAuth({token:j.token,expiresAt:j.expiresAt,id,ep});sdAuthMsg('',false);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);return;}
+ sdAuthMsg(r.kind!=='OK'?'ログインできません：'+sdCommErr(r.kind):j.status==='AUTH_REQUIRED'?'ログインできません：IDまたはパスワードを確認してください。':j.status==='ERROR'?'ログインできません：Stock側でエラーが発生しました。':'ログインできません：'+sdCommErr('BAD'),true);sdRenderCfg();}
+async function sdLogout(reason){const a=sdAuth;if(!a)return;sdAuth=null;clearTimeout(sdTimer);sdClearView();sdRenderCfg();stockUI();
+ let ok=false;if(settings.mode==='stock'&&a.ep){sdAuthMsg('ログアウト中…',false);const r=await sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});ok=r.kind==='OK'&&r.j.status==='OK';}
+ if(sdAuth)return;sdAuthMsg((reason||'ログアウトしました')+(ok?'（サーバー失効済み）。':'（端末側は消去済み・サーバー失効未確認）。'),!ok);sdRenderCfg();}
+/* 照会 */
+function sdClearView(){sdGen++;sdPending=null;sdView=null;$('sd').hidden=true;$('sdState').textContent='—';$('sdSec').hidden=true;$('sdDetail').replaceChildren();document.querySelector('.result').classList.remove('sdon');}
+function sdBox(st,cls,name,stores,sub){$('sd').hidden=false;document.querySelector('.result').classList.add('sdon');$('sdMockTag').hidden=!SD_MOCK;const c=$('sdState');c.textContent=st;c.className='chip'+(cls?' '+cls:'');$('sdName').textContent=name||'';
+ const ul=$('sdStores');ul.replaceChildren();for(const [t,k] of stores||[]){const li=document.createElement('li');li.textContent=t;if(k)li.className=k;ul.appendChild(li);}ul.hidden=!(stores&&stores.length);$('sdSub').textContent=sub||'';$('sdSub').hidden=!sub;}
+function sdOnScan(){sdClearView();if(sdOn()&&usableGTIN(lastGTIN))sdRequest(false);}
+function sdRequest(force){const g=lastGTIN,seq=resultSeq;if(!sdOn()||!usableGTIN(g))return;
+ if(!sdAuthed()){sdBox('未ログイン','', 'Stock直接照会にはログインが必要です',null,'設定の「直接照会」でログインしてください。方式A（Stock画面↗）は利用できます。');return;}
+ if(sdBusy){sdPending={g,seq};sdBox('照会待ち','',g,null,'前の照会の完了を待っています。');return;}
+ if(!force&&sdLast&&sdLast.g===g&&sdLast.token===sdAuth.token&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）');return;}
+ sdRun(g,seq);}
+async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBox('照会中','',g,null,'Stockに照会しています…');let r;
+ try{r=await sdRpc(a.ep,{schemaVersion:1,action:'lookup',gtin:g,token:a.token});}finally{sdBusy=false;}
+ const cur=gen===sdGen&&seq===resultSeq&&lastGTIN===g&&sdAuth===a&&sdOn();
+ if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('ログインが失効しました（AUTH_REQUIRED）。再ログインしてください。');
+  else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):SD_MSG[r.j.status]?{status:r.j.status}:{err:sdCommErr('BAD')};
+   if(!res.err)sdLast={g,token:a.token,t:Date.now(),res};sdShow(res,g,'');}}
+ const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);}
+const sdS=(v,n)=>v===null||v===undefined?null:typeof v==='string'&&v.length<=n?v:undefined,sdObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sdObj(j.supply)||!Array.isArray(j.inventory.stores)||j.inventory.stores.length>500)return null;const P=j.product,I=j.inventory,U=j.supply;
+ const prod={name:sdS(P.name,200),maker:sdS(P.maker,120),spec:sdS(P.spec,200),yj:sdS(P.yj,20),pack:sdS(P.pack,200),packQty:P.packQty===null||P.packQty===undefined?null:(typeof P.packQty==='number'&&Number.isFinite(P.packQty))||sdS(P.packQty,40)?String(P.packQty):undefined};
+ if(!prod.name||Object.values(prod).some(v=>v===undefined))return null;const stores=[];
+ for(const s of I.stores){if(!sdObj(s))return null;const o={name:sdS(s.name,80),state:s.state,quantity:s.quantity,unit:sdS(s.unit,20),asOf:sdS(s.asOf,40),stale:s.stale};
+  if(!o.name||!SD_ST[o.state]||!(o.quantity===null||(typeof o.quantity==='number'&&Number.isFinite(o.quantity)))||o.unit===undefined||o.asOf===undefined||typeof o.stale!=='boolean')return null;stores.push(o);}
+ const num=v=>v===null||v===undefined?null:typeof v==='number'&&Number.isFinite(v)?v:undefined,cov=I.adoptionCoverage===null||I.adoptionCoverage===undefined?null:typeof I.adoptionCoverage==='number'&&Number.isFinite(I.adoptionCoverage)?String(I.adoptionCoverage):sdS(I.adoptionCoverage,40);
+ const sup={state:U.state,asOf:sdS(U.asOf,40),source:sdS(U.source,120),refErr:U.referenceError===null||U.referenceError===undefined||U.referenceError===false?null:U.referenceError===true?'あり':sdS(U.referenceError,120)};
+ if(!SD_SUP[sup.state]||sup.asOf===undefined||sup.source===undefined||sup.refErr===undefined||cov===undefined||num(I.storeCount)===undefined)return null;
+ /* linksの形は契約で未確定：配列{label,url}またはオブジェクト{名前:URL}のみ採用し、解釈できない・https以外は表示しない（照会結果全体は棄却しない） */
+ let links=[];const lk=(label,url)=>{if(links.length>=10||!sdS(label,40)||typeof url!=='string'||url.length>500)return;try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password)links.push({label,url});}catch(e){}};
+ if(Array.isArray(j.links)){for(const l of j.links)if(sdObj(l))lk(l.label,l.url);}else if(sdObj(j.links)){for(const k of Object.keys(j.links))lk(k,j.links[k]);}
+ return {status:'MATCHED',prod,stores,cov,storeCount:num(I.storeCount),sup,links};}
+function sdQty(s){if(s.state==='NO_RECORD')return ['未登録','m'];if(s.state==='UNVERIFIED')return ['未確認','m'];if(s.quantity===null)return ['数量未設定','m'];
+ const t=s.quantity+(s.unit||'');return s.state==='REPORTED_NEGATIVE'?[t+'（負数報告）','w']:s.state==='REPORTED_ZERO'?[t+'（0報告）','']:[t,''];}
+function sdShow(res,g,note){sdView=res;const det=$('sdDetail');det.replaceChildren();$('sdSec').hidden=false;const P=(t,c)=>{const p=document.createElement('p');p.textContent=t;if(c)p.className=c;det.appendChild(p);};
+ if(SD_MOCK)P('モック応答：架空データです（実在庫・実店舗ではありません）。','err');
+ if(res.err){sdBox('照会失敗','bad',g,null,res.err+note);P(res.err);return;}
+ if(res.status!=='MATCHED'){const [t,c,m]=SD_MSG[res.status];sdBox(t,c,g,null,m+note);P(t+'：'+m+'（GTIN '+g+'）');return;}
+ const pr=res.prod,MAX=3,list=res.stores.slice(0,MAX).map(s=>{const [q,k]=sdQty(s);return [s.name+' '+q+(s.stale?'（古い報告）':''),k||(s.stale?'m':'')];});
+ if(res.stores.length>MAX)list.push(['他'+(res.stores.length-MAX)+'店舗は「詳細」','m']);if(!res.stores.length)list.push(['店舗別在庫の報告なし','m']);
+ sdBox('Stock照合済み','ok',pr.name+(pr.spec?' '+pr.spec:''),list,'供給（登録済み情報・市場在庫ではありません）：'+SD_SUP[res.sup.state]+(res.sup.asOf?'（'+res.sup.asOf+'）':'')+note);
+ const dl=document.createElement('dl');dl.className='mdl';const add=(a,b)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;dl.append(dt,dd);};
+ add('Stock照合','MATCHED（Stock側の確定照合。端末内マスター照合とは別）');add('販売名',pr.name);add('メーカー',pr.maker||'—');add('規格',pr.spec||'—');add('YJコード',pr.yj||'—');add('包装',pr.pack||'—');add('包装数量',pr.packQty||'—');add('GTIN',g);
+ add('店舗数',res.storeCount===null?'—':String(res.storeCount));add('採用カバー率',res.cov||'—');det.appendChild(dl);
+ const sl=document.createElement('dl');sl.className='mdl mcand';for(const s of res.stores){const [q]=sdQty(s);const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=s.name;dd.textContent=q+(s.asOf?'／報告 '+s.asOf:'')+(s.stale?'／古い報告':'');sl.append(dt,dd);}
+ if(res.stores.length)det.appendChild(sl);P('異なる単位の数量は合算していません。数量未設定・未登録・未確認は0として扱いません。');
+ P('供給状況（登録済み情報・市場在庫ではありません）：'+SD_SUP[res.sup.state]+(res.sup.asOf?'／'+res.sup.asOf:'')+(res.sup.source?'／出典 '+res.sup.source:'')+(res.sup.refErr?'／参照エラー '+res.sup.refErr:''));
+ for(const l of res.links){const b=document.createElement('button');b.textContent=l.label+'↗';b.onclick=()=>{try{const u=new URL(l.url);if(u.protocol==='https:')window.open(u.href,'_blank','noopener,noreferrer');}catch(e){}};det.appendChild(b);}}
+/* モック（?stockmock=1 のときのみ。通信しない。全て架空データ） */
+const SD_MK={tok:new Map()},SD_MK_A='04900000000009',SD_MK_B='04900000000016',SD_MK_AMB='04900000000023',SD_MK_SLOW='04900000000030',SD_MK_REVOKE='04900000000047';
+async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_SLOW?2500:200));const R=j=>({kind:'OK',j:Object.assign({schemaVersion:1},j)}),keys=Object.keys(b).sort().join();
+ if(b.schemaVersion!==1)return R({status:'ERROR'});
+ if(b.action==='login'){if(keys!=='action,id,password,schemaVersion')return R({status:'ERROR'});if(b.id!=='mock'||b.password!=='mock')return R({status:'AUTH_REQUIRED'});const a=new Uint8Array(32);crypto.getRandomValues(a);const token=[...a].map(x=>x.toString(16).padStart(2,'0')).join(''),expiresAt=Date.now()+15*60*1000;SD_MK.tok.set(token,expiresAt);return R({status:'OK',token,expiresAt});}
+ if(b.action==='logout'){if(keys!=='action,schemaVersion,token')return R({status:'ERROR'});SD_MK.tok.delete(b.token);return R({status:'OK'});}
+ if(b.action!=='lookup'||keys!=='action,gtin,schemaVersion,token')return R({status:'ERROR'});const exp=SD_MK.tok.get(b.token);if(!exp||exp<Date.now())return R({status:'AUTH_REQUIRED'});
+ if(typeof b.gtin!=='string'||!validGTIN(b.gtin))return R({status:'INVALID_GTIN'});if(b.gtin===SD_MK_REVOKE){SD_MK.tok.delete(b.token);return R({status:'AUTH_REQUIRED'});}if(b.gtin===SD_MK_AMB)return R({status:'AMBIGUOUS'});
+ const st=(name,state,quantity,unit,asOf,stale)=>({name,state,quantity,unit,asOf,stale});
+ if(b.gtin===SD_MK_A||b.gtin===SD_MK_SLOW)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空製品錠10mg（モック）',maker:'架空製薬',spec:'10mg 1錠',yj:null,pack:'PTP 10錠×10',packQty:100},inventory:{stores:[st('A薬局（架空）','REPORTED_ZERO',0,'錠','2026-12-04',false),st('B薬局（架空）','REPORTED_POSITIVE',120,'錠','2026-12-04',false),st('C薬局（架空）','NO_RECORD',null,null,null,false)],adoptionCoverage:null,storeCount:3},supply:{state:'UNKNOWN',asOf:null,source:null,referenceError:null},links:[]});
+ if(b.gtin===SD_MK_B)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空注射液5mL（モック）',maker:'架空薬品',spec:'5mL 1管',yj:null,pack:'10管',packQty:10},inventory:{stores:[st('D薬局（架空）','REPORTED_POSITIVE',3,'箱','2026-11-01',true),st('E薬局（架空）','REPORTED_POSITIVE',7,'管','2026-12-04',false),st('F薬局（架空）','REPORTED_NEGATIVE',-2,'管','2026-12-04',false),st('G薬局（架空）','UNVERIFIED',null,null,null,false),st('H薬局（架空）','REPORTED_POSITIVE',null,'管','2026-12-04',false)],adoptionCoverage:null,storeCount:5},supply:{state:'limited',asOf:'2026-12-01',source:'登録済み情報（架空）',referenceError:null},links:[]});
+ return R({status:'NOT_FOUND'});}
+$('sdGo').onclick=()=>{if(!sdBusy)sdRequest(true);};$('sdLogin').onclick=sdLogin;$('sdLogout').onclick=()=>sdLogout();$('sdPw').addEventListener('keydown',e=>{if(e.key==='Enter')sdLogin();});
+$('sdEnable').onchange=()=>{if(SD_MOCK||!stockCfg){sdRenderCfg();return;}if($('sdEnable').checked){if(!window.confirm('登録済みの接続先を直接照会（方式B）に使用します。\n承認済みのAPI接続先である場合のみ「OK」を押してください。\n\n接続先：'+stockCfg.url)){$('sdEnable').checked=false;return;}stockCfg.direct=true;}else{delete stockCfg.direct;}saveStockCfg();stockUI();};
 /* 接続設定QR専用の読み取り（医薬品の読み取り結果とは分離。読み取っただけでは登録・接続・遷移しない） */
 const cfgVideo=$('cfgVideo');let cfgStream=null,cfgEpoch=0,cfgPending=null;
 function cfgStopCam(){cfgEpoch++;if(cfgStream)cfgStream.getTracks().forEach(t=>t.stop());cfgStream=null;cfgVideo.srcObject=null;$('cfgView').classList.remove('live');}
