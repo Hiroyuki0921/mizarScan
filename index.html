@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3sNrrKWlNProqltKITdRaYWLDYOxc59upYpPdDLQ+fc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8.1 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-XgWZxSoIZ+aJj7As7iqPwnmbXD6rglRFMqOKAh89E+g=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8.1 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* hidden属性を個別のdisplay指定より常に優先する */
 html,body{margin:0;height:100%}
@@ -189,7 +189,7 @@ function nameQuery(kind,q){if(kind==='PMDA'&&q.yj)return q.yj+' PMDA';const nm=S
 function sdQOk(){return !!(sdQ&&sdQ.g===lastGTIN&&sdQ.seq===resultSeq&&settings.mode==='stock'&&sdAuth&&sdAuth.sid===sdQ.sid&&stockCfg&&stockCfg.allowSearch===true);}
 /* 情報源の優先順位：端末内マスターの確定照合＞StockのMATCHED＞GTIN。複数候補・照合中・両者の矛盾はGTIN検索 */
 function searchQ(){if(!usableGTIN(lastGTIN))return null;const m=medQActive()?medQ:null;if(!m&&(medCur==='multi'||medCur==='loading'))return null;const s=sdQOk()?sdQ:null;
- if(m&&s){const c=(a,b)=>{a=nk(a);b=nk(b);return !!a&&!!b&&!(a.includes(b)||b.includes(a));};const ya=yjOk(m.yj),yb=yjOk(s.yj);if(c(m.n,s.n)||c(m.sp,s.sp)||(ya&&yb&&ya!==yb))return null;return {n:m.n,sp:m.sp||s.sp,mk:s.mk,yj:ya||yb,src:'m'};}
+ if(m&&s){const c=(a,b)=>{a=nk(a);b=nk(b);return !!a&&!!b&&a!==b;}; /* 正規化後の完全一致のみ整合とみなす（部分一致は矛盾扱い） */const ya=yjOk(m.yj),yb=yjOk(s.yj);if(c(m.n,s.n)||c(m.sp,s.sp)||(ya&&yb&&ya!==yb))return null;return {n:m.n,sp:m.sp||s.sp,mk:s.mk,yj:ya||yb,src:'m'};}
  if(m)return {n:m.n,sp:m.sp,mk:null,yj:yjOk(m.yj),src:'m'};if(s&&s.n)return {n:s.n,sp:s.sp,mk:s.mk,yj:yjOk(s.yj),src:'s'};return null;}
 function nameSearchURL(kind,q){if(!q||!q.n||!SEARCH[kind])return '';return 'https://www.google.com/search?q='+encodeURIComponent(nameQuery(kind,q));}
 function medQActive(){return !!(medQ&&usableGTIN(lastGTIN)&&medQ.g===lastGTIN);}
@@ -392,7 +392,7 @@ function sdOnScan(){sdClearView();if(sdOn()&&usableGTIN(lastGTIN))sdRequest(fals
 function sdRequest(force){const g=lastGTIN,seq=resultSeq;if(!sdOn()||!usableGTIN(g))return;
  if(!sdAuthed()){sdBox('未登録','', 'Stock直接照会には端末登録が必要です',null,'設定の「QRで登録・変更」で端末登録QRを読み取ってください。方式A（Stock画面↗）は利用できます。');return;}
  if(sdBusy){sdPending={g,seq};sdBox('照会待ち','',g,null,'前の照会の完了を待っています。');return;}
- if(!force&&sdLast&&sdLast.g===g&&sdLast.sid===sdAuth.sid&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）');return;}
+ if(!force&&sdLast&&sdLast.g===g&&sdLast.sid===sdAuth.sid&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）',sdLast.seq);return;}
  sdRun(g,seq);}
 function sdBtn(){$('sdGo').disabled=!usableGTIN(lastGTIN)||sdBusy;}
 async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBtn();sdBox('照会中','',g,null,'Stockに照会しています…');let r;
@@ -402,7 +402,7 @@ async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBtn();sdBox
  const cur=gen===sdGen&&seq===resultSeq&&lastGTIN===g&&sdAuth===a&&sdOn();
  if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('この端末の照会権限が無効になりました（AUTH_REQUIRED：失効・解除・期限切れ）。端末内の登録情報を削除しました。Stock管理者に新しい端末登録QRを発行してもらってください。');
   else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):sdIn(SD_MSG,r.j.status)?{status:r.j.status}:{err:sdCommErr('BAD')};
-   if(!res.err){sdLast={g,sid:a.sid,t:Date.now(),res};if(res.status!=='ERROR'&&!a.verified){a.verified=true;sdRenderCfg();}}sdShow(res,g,'');}}
+   if(!res.err){sdLast={g,sid:a.sid,t:Date.now(),res,seq};if(res.status!=='ERROR'&&!a.verified){a.verified=true;sdRenderCfg();}}sdShow(res,g,'',seq);}}
  const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);sdBtn();}
 const sdS=(v,n)=>v===null||v===undefined?null:typeof v==='string'&&v.length<=n?v:undefined,sdObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sdObj(j.supply)||!Array.isArray(j.inventory.stores)||j.inventory.stores.length>500)return null;const P=j.product,I=j.inventory,U=j.supply;
@@ -421,7 +421,7 @@ function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sd
  return {status:'MATCHED',prod,stores,cov,storeCount:num(I.storeCount),sup,links};}
 function sdQty(s){if(s.state==='NO_RECORD')return ['未登録','m'];if(s.state==='UNVERIFIED')return ['未確認','m'];if(s.quantity===null)return ['数量未設定','m'];
  const t=s.quantity+(s.unit||'');return s.state==='REPORTED_NEGATIVE'?[t+'（負数報告）','w']:s.state==='REPORTED_ZERO'?[t+'（0報告）','']:[t,''];}
-function sdShow(res,g,note){sdView=res;if(res.status==='MATCHED'&&g===lastGTIN&&sdAuth){const p=res.prod;sdQ={g,seq:resultSeq,sid:sdAuth.sid,n:p.name,sp:p.spec,mk:p.maker,yj:p.yj};searchMode();}const det=$('sdDetail');det.replaceChildren();$('sdSec').hidden=false;const P=(t,c)=>{const p=document.createElement('p');p.textContent=t;if(c)p.className=c;det.appendChild(p);};
+function sdShow(res,g,note,seq){sdView=res;if(res.status==='MATCHED'&&g===lastGTIN&&sdAuth&&seq===resultSeq){const p=res.prod;sdQ={g,seq,sid:sdAuth.sid,n:p.name,sp:p.spec,mk:p.maker,yj:p.yj};}else sdQ=null;searchMode();const det=$('sdDetail');det.replaceChildren();$('sdSec').hidden=false;const P=(t,c)=>{const p=document.createElement('p');p.textContent=t;if(c)p.className=c;det.appendChild(p);};
  if(SD_MOCK)P('モック応答：架空データです（実在庫・実店舗ではありません）。','err');
  if(res.err){sdBox('照会失敗','bad',g,null,res.err+note);P(res.err);return;}
  if(res.status!=='MATCHED'){const [t,c,m]=SD_MSG[res.status];sdBox(t,c,g,null,m+note);P(t+'：'+m+'（GTIN '+g+'）');return;}
