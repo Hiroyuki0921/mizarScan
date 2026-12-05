@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZPEq/3Fnsr/+FOHHODawS3GQjGSH05RymYD3RQRdowQ=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UD7pL+0cYek0IkQ2Qpm1dDcPSA43pAzYVVJu8I13HTc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* hidden属性を個別のdisplay指定より常に優先する */
 html,body{margin:0;height:100%}
@@ -216,15 +216,23 @@ function parseStockQR(text){let j;if(typeof text!=='string'||text.length>1024)re
  if(j.type!=='mizarStock')return {error:'mizarStock接続設定QRではありません'};if(j.schemaVersion===2)return parsePairQR(text,j,keys);if(j.schemaVersion!==1)return {error:'対応していない設定形式です（schemaVersion）'};
  if(keys!=='group,schemaVersion,type,url')return {error:'設定QRに不明な項目があります'};if(!validStockUrl(j.url))return {error:'接続先URLが許可された形式ではありません'};
  const g=cleanGroup(j.group);if(g===null)return {error:'環境名が不正です'};return {cfg:{url:j.url,group:g}};}
+/* JSON（構文検証済み）の最上位オブジェクトの項目名を、エスケープを復号した上で出現順にすべて返す（重複検出用。JSON.parseは重複を1つにまとめるため） */
+function jsonTopKeys(text){const keys=[];let d=0,i=0,last=null;try{while(i<text.length){const ch=text[i];
+ if(ch==='"'){let k=i+1;while(text[k]!=='"'){if(text[k]==='\\')k++;k++;if(k>=text.length)return null;}last=text.slice(i,k+1);i=k+1;continue;}
+ if(ch==='{'||ch==='[')d++;else if(ch==='}'||ch===']')d--;else if(ch===':'&&d===1&&last!==null)keys.push(JSON.parse(last));if(!/\s/.test(ch))last=ch==='"'?last:null;i++;}}catch(e){return null;}return keys;}
 /* 端末登録QR（v2・6項目）：重複キーも拒否。コードはこの画面のメモリ上でのみ扱い、表示・保存・ログ出力しない */
 function parsePairQR(text,j,keys){if(keys!=='code,expiresAt,group,schemaVersion,type,url')return {error:'端末登録QRに不明な項目があります'};
- for(const k of ['type','schemaVersion','url','group','code','expiresAt'])if((text.match(new RegExp('"'+k+'"\\s*:','g'))||[]).length!==1)return {error:'端末登録QRの項目が重複しています'};
+ const tk=jsonTopKeys(text);if(!tk||tk.length!==6||new Set(tk).size!==6)return {error:'端末登録QRの項目が重複しています'};
  if(!validStockUrl(j.url))return {error:'接続先URLが許可された形式ではありません'};const g=cleanGroup(j.group);if(g===null)return {error:'環境名が不正です'};
  if(typeof j.code!=='string'||!/^[0-9a-f]{64}$/.test(j.code))return {error:'端末登録コードの形式が不正です'};if(!Number.isSafeInteger(j.expiresAt))return {error:'有効期限の形式が不正です'};
  if(Date.now()>=j.expiresAt)return {error:'端末登録QRの有効期限が切れています（端末の時刻も確認してください）。Stock管理者に新しいQRを発行してもらってください'};
  return {cfg:{v:2,url:j.url,group:g,code:j.code,expiresAt:j.expiresAt}};}
 /* 通常の医薬品スキャンで端末登録QR（v2）等を読んだ場合はコードを表示しない */
-function maskPairText(t){if(typeof t!=='string'||!/mizarStock/.test(t)||!/"code"/.test(t))return t;return '［mizarStock端末登録QR：コードは表示しません。設定の「QRで登録・変更」から読み取ってください］';}
+function maskPairText(t){if(typeof t!=='string')return t;let j=null;try{j=JSON.parse(t);}catch(e){}
+ const isObj=!!j&&typeof j==='object'&&!Array.isArray(j),dec=t.replace(/\\u([0-9a-fA-F]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+ /* 復号後の項目名・値で判定。形式不正・入れ子等も、mizarStockを含みcode項目または64桁16進を含むものは表示しない */
+ const pair=(isObj&&(Object.prototype.hasOwnProperty.call(j,'code')||(j.type==='mizarStock'&&j.schemaVersion!==1)))||(/mizar\s*stock/i.test(dec)&&(/code/i.test(dec)||/[0-9a-f]{64}/i.test(dec)));
+ if(!pair)return t;return '［mizarStock端末登録QR：コードは表示しません。設定の「QRで登録・変更」から読み取ってください］';}
 function loadStockCfg(){stockCfg=null;try{const s=JSON.parse(localStorage.getItem(STOCK_KEY)||'null');if(s===null)return;const g=cleanGroup(s&&s.group);if(s&&typeof s==='object'&&validStockUrl(s.url)&&g!==null){stockCfg={url:s.url,group:g,allowGtin:s.allowGtin===true};}else cfgMsg('保存済みの接続設定が不正なため使用しません。QRで登録し直してください。',true);}catch(e){cfgMsg('保存済みの接続設定を読み込めません。QRで登録し直してください。',true);}}
 function stockStored(){try{return {ok:true,v:localStorage.getItem(STOCK_KEY)};}catch(e){return {ok:false,v:undefined};}}
 /* 保存後に読み戻して一致を確認する。確認できない場合は成功扱いせず、再読み込みで旧設定（旧接続先・GTIN送信許可）が復活しないよう端末内の設定削除を試みる */
@@ -277,7 +285,8 @@ function sdAuthed(){if(sdAuth&&Date.now()>=sdAuth.expiresAt)sdDrop('端末登録
 /* 照会状態の端末側消去（メモリ上のトークン・期限タイマー・照会キャッシュ・待機照会・在庫表示）。端末内の登録情報（IndexedDB）は別途 sdForget で削除する */
 function sdEndAuth(){sdAuth=null;sdLast=null;sdPending=null;clearTimeout(sdTimer);sdTimer=null;sdClearView();}
 
-async function sdRpc(ep,body){if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const bs=JSON.stringify(body);if(bs.length>1024)return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
+async function sdRpc(ep,body){if(settings.mode!=='stock')return {kind:'CONFIG'}; /* スタンドアロンではStock通信（pair・lookup・logout）を一切発行しない */
+ if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const bs=JSON.stringify(body);if(bs.length>1024)return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
  try{const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:bs,mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
   const text=await res.text();if(text.length>500000)return {kind:'BAD'};let j;try{j=JSON.parse(text);}catch(e){return {kind:'BAD'};}
   return j&&typeof j==='object'&&!Array.isArray(j)&&j.schemaVersion===SD_SV&&typeof j.status==='string'?{kind:'OK',j}:{kind:'BAD'};}
@@ -306,7 +315,9 @@ function sdRenderCfg(){const stock=settings.mode==='stock',a=sdAuth&&Date.now()<
  else if(r)t='直接照会：この端末は登録済みです（店舗：'+(r.store||'—')+'／有効期限 '+sdFmtTime(r.expiresAt)+'）。'+(stock?'登録情報を確認しています…':'ストックモードで照会できます（スタンドアロンでは通信しません）。');
  else t='直接照会：未登録。Stock管理者が発行した端末登録QR（v2）を「QRで登録・変更」から読み取ると、ID・パスワードなしで照会できます。'+(SD_MOCK?'【モック】「架空QRで試す」を利用できます。':'');
  $('sdAuthState').textContent=t;}
-function sdSetAuth(a){a.sid=++sdSid;a.verified=false;sdAuth=a;sdLast=null;clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth===a)sdAuthed();},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
+function sdSetAuth(a){a.sid=++sdSid;a.verified=false;sdAuth=a;sdLast=null;sdArm(a);}
+/* 期限タイマー：setTimeoutの最大遅延（約24.8日）で発火した時点で期限前なら、残り時間で再設定する */
+function sdArm(a){clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth!==a)return;if(Date.now()<a.expiresAt)sdArm(a);else sdAuthed();},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
 /* 端末内の登録情報を削除（指定tokenのもののみ）。削除できない場合は旧登録が復活し得ることを警告する */
 async function sdForget(tok){let ok=true;try{await dDel(tok);}catch(e){ok=false;}sdBcPost();return ok;}
 const SD_DEL_WARN='【警告】端末内の登録情報を削除できませんでした。再読み込みすると以前の登録が復活する可能性があります。Stock管理者に、この端末の登録解除を依頼してください。';
@@ -321,7 +332,7 @@ async function sdSync(){const sg=++sdSyncGen;let rec=null;try{rec=await dGet();}
  if(sg!==sdSyncGen||sdPairBusy)return;if(rec&&typeof rec.token==='string'&&sdGone.has(rec.token))rec=null;const c=rec?sdRecCheck(rec):'none';
  if(c==='bad'||c==='expired'||c==='url'){const ok=await sdForget(rec.token);if(sg!==sdSyncGen)return;sdAuthMsg((c==='expired'?'端末登録の有効期限が切れたため、端末内の登録情報を削除しました。':c==='url'?'登録済みの接続先と一致しないため、端末内の登録情報を削除しました（サーバー失効未確認）。':'端末内の登録情報が不正なため削除しました。')+(ok?'':SD_DEL_WARN),true);rec=null;}
  const ok=c==='ok';sdRegInfo=ok?{store:cleanStore(rec.store),expiresAt:rec.expiresAt}:null;
- if(settings.mode==='stock'){if(ok&&(!sdAuth||sdAuth.token!==rec.token)){if(sdAuth)sdEndAuth();sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:cleanStore(rec.store),ep:rec.ep,url:rec.url,persisted:true});}
+ if(settings.mode==='stock'){if(ok&&(!sdAuth||sdAuth.token!==rec.token)&&!(sdAuth&&sdAuth.pairedAt>=rec.pairedAt)){if(sdAuth)sdEndAuth();sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:cleanStore(rec.store),ep:rec.ep,url:rec.url,persisted:true,pairedAt:rec.pairedAt});}
   else if(!ok&&sdAuth&&sdAuth.persisted){sdEndAuth();sdAuthMsg('端末登録が解除されたか期限が切れたため、直接照会を停止しました（他のタブでの解除を含む）。',true);}}
  sdRenderCfg();stockUI();}
 /* QR v2のペアリング（同意後に1回だけ送信。コードの自動再送はしない） */
@@ -329,6 +340,7 @@ function sdCancelPair(msg){if(!sdPairBusy)return;sdPairGen++;sdPairBusy=false;sd
 async function sdPair(c){const code=c.code;c.code=null;if(settings.mode!=='stock'){sdAuthMsg('端末登録はストックモードでのみ行えます。',true);return;}
  if(!(Date.now()<c.expiresAt)){sdAuthMsg('端末登録QRの有効期限が切れています。Stock管理者に新しいQRを発行してもらってください。',true);return;}
  const ep=SD_MOCK?'mock:':c.url,pg=++sdPairGen;sdPairBusy=true;sdAuthMsg('',false);sdRenderCfg();let zxOk=false;try{await init();zxOk=zxVerified;}catch(e){}
+ if(pg!==sdPairGen||settings.mode!=='stock')return; /* 待機中に中止（モード切替・接続設定の変更等）：codeを送信しない */
  const r=await sdRpc(ep,{schemaVersion:SD_SV,action:'pair',code});const j=r.j||{};
  const good=r.kind==='OK'&&j.status==='OK'&&Object.keys(j).sort().join()==='deviceId,expiresAt,schemaVersion,status,store,token'&&typeof j.token==='string'&&SD_TOK.test(j.token)&&typeof j.deviceId==='string'&&SD_DEV.test(j.deviceId)&&cleanStore(j.store)!==null&&Number.isFinite(j.expiresAt)&&j.expiresAt>Date.now();
  /* 中止済み（モード切替・接続設定の変更・別のペアリング）の遅延応答：登録せず、ストックモードの場合のみ発行されたtokenの失効を要求 */
@@ -336,15 +348,18 @@ async function sdPair(c){const code=c.code;c.code=null;if(settings.mode!=='stock
  if(!good){sdPairBusy=false;sdAuthMsg(r.kind==='TIMEOUT'||r.kind==='NETWORK'?'端末登録の応答を受信できませんでした（'+(r.kind==='TIMEOUT'?'タイムアウト':'通信失敗')+'）。コードは再送しません。Stock管理者に未確認端末の解除と新しいQRの発行を依頼してください。':r.kind!=='OK'?'端末登録できません：'+sdCommErr(r.kind)+'Stock管理者に未確認端末の確認と新しいQRの発行を依頼してください。':j.status==='AUTH_REQUIRED'?'端末登録できません：QRが無効です（期限切れ・使用済み・再発行済み）。Stock管理者に新しいQRを発行してもらってください。':j.status==='ERROR'?'端末登録できません：Stock側でエラーが発生しました（利用上限・混雑を含む）。Stock管理者に確認してください。':'端末登録できません：'+sdCommErr('BAD'),true);sdRenderCfg();stockUI();return;}
  /* 旧登録（メモリ・端末内）を置き換える。旧tokenはストックモードのため失効を要求（成否は確認しない） */
  let old=sdAuth?{token:sdAuth.token,ep:sdAuth.ep}:null;if(!old){try{const o=await dGet();if(o&&typeof o.token==='string'&&SD_TOK.test(o.token)&&validStockUrl(o.url))old={token:o.token,ep:o.ep==='mock:'?'mock:':o.url};}catch(e){}}
- if(pg!==sdPairGen||settings.mode!=='stock'){sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ if(pg!==sdPairGen||settings.mode!=='stock'){if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ if(old)sdGone.add(old.token); /* 置き換えた旧tokenは再採用しない */
  sdEndAuth();if(old&&old.token!==j.token&&(old.ep==='mock:'||validStockUrl(old.ep)))sdRpc(old.ep,{schemaVersion:SD_SV,action:'logout',token:old.token});
  if(!stockCfg||stockCfg.url!==c.url)stockCfg={url:c.url,group:c.group,allowGtin:false};else stockCfg.group=c.group;const cfgSaved=saveStockCfg();
  const now=Date.now(),rec={v:1,origin:location.origin,ep,url:c.url,token:j.token,deviceId:j.deviceId,store:cleanStore(j.store),group:c.group,expiresAt:Math.min(j.expiresAt,now+SD_MAX_AGE),pairedAt:now};
  /* 読み取りエンジン（同一オリジン配信・完全性確認済み）以外の外部コードを実行していない場合のみ永続保存する */
- let persisted=false;if(zxOk&&cfgSaved){try{await dPut(rec);persisted=true;}catch(e){}}else{try{await dDel();}catch(e){}}
- if(pg!==sdPairGen||settings.mode!=='stock'){if(persisted)sdForget(rec.token);sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
- sdPairBusy=false;sdBcPost();sdSyncGen++;sdRegInfo={store:rec.store,expiresAt:rec.expiresAt};sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:rec.store,ep,url:rec.url,persisted});
- sdAuthMsg(persisted?'端末を登録しました。ID・パスワードなしで照会できます（サーバーでの確認は最初の照会時）。':'端末を登録しましたが、この端末に保存できませんでした'+(zxOk?'':'（読み取りエンジンの完全性を確認できないため保存していません）')+'。このページを開いている間のみ有効で、再読み込み後は新しいQRで再登録が必要です。',!persisted);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);}
+ let persisted=false,delOk=true;if(zxOk&&cfgSaved){try{await dPut(rec);persisted=true;}catch(e){}}
+ /* 保存しない・できない場合は端末内に残る旧登録を削除し、読み戻して確認する（失敗時は警告） */
+ if(!persisted){try{await dDel();}catch(e){delOk=false;}sdBcPost();}
+ if(pg!==sdPairGen||settings.mode!=='stock'){if(persisted)sdForget(rec.token);if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ sdPairBusy=false;sdBcPost();sdSyncGen++;sdRegInfo={store:rec.store,expiresAt:rec.expiresAt};sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:rec.store,ep,url:rec.url,persisted,pairedAt:rec.pairedAt});
+ sdAuthMsg(persisted?'端末を登録しました。ID・パスワードなしで照会できます（サーバーでの確認は最初の照会時）。':'端末を登録しましたが、この端末に保存できませんでした'+(zxOk?'':'（読み取りエンジンの完全性を確認できないため保存していません）')+'。このページを開いている間のみ有効で、再読み込み後は新しいQRで再登録が必要です。'+(delOk?'':SD_DEL_WARN),!persisted);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);}
 
 /* 照会 */
 function sdClearView(){sdGen++;sdPending=null;sdView=null;$('sd').hidden=true;$('sdState').textContent='—';$('sdSec').hidden=true;$('sdDetail').replaceChildren();document.querySelector('.result').classList.remove('sdon');}
@@ -414,7 +429,7 @@ async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_
 /* 復帰（visibilitychange）・bfcache復帰（pageshow）・前面化（focus）・別タブ通知・接続設定の変更時に、期限と端末内の登録情報を確認（延長・通信なし） */
 const sdWake=()=>{if(document.visibilityState!=='visible')return;if(sdAuth)sdAuthed();sdSync();};document.addEventListener('visibilitychange',sdWake);addEventListener('pageshow',sdWake);addEventListener('focus',sdWake);
 try{sdBC=new BroadcastChannel('mizarScan.device');sdBC.onmessage=()=>sdSync();}catch(e){sdBC=null;}
-addEventListener('storage',e=>{if(e.key===STOCK_KEY||e.key===null){loadStockCfg();stockUI();sdSync();}});
+addEventListener('storage',e=>{if(e.key===STOCK_KEY||e.key===null){const before=stockCfg?stockCfg.url:null;loadStockCfg();if((stockCfg?stockCfg.url:null)!==before)sdCancelPair('他のタブで接続設定が変更・解除されたため、端末登録を中止しました（発行された権限は使用しません）。');stockUI();sdSync();}});
 $('sdGo').onclick=()=>{if(!sdBusy)sdRequest(true);};
 $('sdLogout').onclick=async()=>{if(sdPairBusy)return;let a=sdAuth;if(!a){try{const r=await dGet();if(r&&typeof r.token==='string')a={token:r.token,ep:r.ep==='mock:'?'mock:':r.url};}catch(e){}}if(!a){sdRegInfo=null;sdRenderCfg();return;}
  if(!window.confirm('この端末の登録を解除しますか？\n再登録には、Stock管理者が発行する新しい端末登録QRが必要です。'))return;sdGone.add(a.token);sdSyncGen++;sdUnregister(a,'この端末の登録を解除しました',true);};
