@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UD7pL+0cYek0IkQ2Qpm1dDcPSA43pAzYVVJu8I13HTc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ThEYP6CBDYyeC6rxxRdcA+lELTnfwvPDIdJMgW/1f8s=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* hidden属性を個別のdisplay指定より常に優先する */
 html,body{margin:0;height:100%}
@@ -355,9 +355,10 @@ async function sdPair(c){const code=c.code;c.code=null;if(settings.mode!=='stock
  const now=Date.now(),rec={v:1,origin:location.origin,ep,url:c.url,token:j.token,deviceId:j.deviceId,store:cleanStore(j.store),group:c.group,expiresAt:Math.min(j.expiresAt,now+SD_MAX_AGE),pairedAt:now};
  /* 読み取りエンジン（同一オリジン配信・完全性確認済み）以外の外部コードを実行していない場合のみ永続保存する */
  let persisted=false,delOk=true;if(zxOk&&cfgSaved){try{await dPut(rec);persisted=true;}catch(e){}}
- /* 保存しない・できない場合は端末内に残る旧登録を削除し、読み戻して確認する（失敗時は警告） */
- if(!persisted){try{await dDel();}catch(e){delOk=false;}sdBcPost();}
- if(pg!==sdPairGen||settings.mode!=='stock'){if(persisted)sdForget(rec.token);if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ /* 保存しない・できない場合は、置き換えた旧登録と自分が保存しかけた登録だけを削除し読み戻して確認する（失敗時は警告）。
+    他タブが保存した正常な登録は削除しない（token一致時のみ削除）。削除前・各削除後に処理世代を確認する */
+ if(!persisted){for(const t of [old&&old.token,rec.token]){if(pg!==sdPairGen)break;if(!t)continue;try{await dDel(t);}catch(e){delOk=false;}}sdBcPost();}
+ if(pg!==sdPairGen||settings.mode!=='stock'){sdForget(rec.token);if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
  sdPairBusy=false;sdBcPost();sdSyncGen++;sdRegInfo={store:rec.store,expiresAt:rec.expiresAt};sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:rec.store,ep,url:rec.url,persisted,pairedAt:rec.pairedAt});
  sdAuthMsg(persisted?'端末を登録しました。ID・パスワードなしで照会できます（サーバーでの確認は最初の照会時）。':'端末を登録しましたが、この端末に保存できませんでした'+(zxOk?'':'（読み取りエンジンの完全性を確認できないため保存していません）')+'。このページを開いている間のみ有効で、再読み込み後は新しいQRで再登録が必要です。'+(delOk?'':SD_DEL_WARN),!persisted);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);}
 
