@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.7 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nXEaINuR+c+XtpcBlLl+6NWNst3w92Xqf644sQNgS84=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.8 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 [hidden]{display:none!important} /* hidden属性を個別のdisplay指定より常に優先する */
 html,body{margin:0;height:100%}
@@ -59,7 +59,7 @@ progress{width:100%;height:10px}.file.dis{opacity:.45;pointer-events:none}
 #sdStores{margin:3px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;font-variant-numeric:tabular-nums}
 #sdStores li{white-space:nowrap}#sdStores .w{color:#b3261e;font-weight:650}#sdStores .m{color:#617685}
 #sdSub{margin:2px 0 0;font-size:11px;color:#3e5969;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.sdcfg input[type=text],.sdcfg input[type=password]{font:15px system-ui,sans-serif;width:100%;padding:9px;border:1px solid #a7b7c4;border-radius:9px;min-height:44px;margin-top:6px}
+#sdNotice{margin:6px 0 0}
 .mockbar{background:#b3261e;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:6px 8px;margin:0}
 #stockMsg{flex:1;min-width:0;margin:0;font-size:11px;color:#3e5969;overflow-wrap:anywhere;line-height:1.35}
 .cfgurl{font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;background:white;border-radius:8px;padding:6px 8px;margin:4px 0 0}
@@ -94,7 +94,7 @@ a{color:#087d79}
 @media (max-height:700px){.sd{margin-top:4px;padding:4px 7px}main{gap:6px}h1 img{height:31px}.view{min-height:96px}.result{padding:8px 10px}#gtin{font-size:18px}#medName{font-size:16px}.med{margin-bottom:4px;padding-bottom:4px}.meta{margin-top:4px}.rawline{margin-top:4px}#rawShort{-webkit-line-clamp:1}#note{margin-top:4px}.search{margin-top:6px}.search button{padding:6px 4px;min-height:40px}.stocklink{margin-top:4px}}
 @media (max-height:600px){main{gap:4px}.view{min-height:72px}.view:not(.live){min-height:34px}.actions button,.actions .file{min-height:46px}#gtin{font-size:17px}#medName{-webkit-line-clamp:1;font-size:15px}.med{margin-bottom:3px;padding-bottom:3px}.chip{padding:1px 6px;margin-top:1px}#medName.dim{font-size:12px}#medSub{margin-top:0;font-size:11px}#stName{font-size:13px}.stgrid{margin-top:2px}.hint{margin-top:2px}}
 </style></head><body><main>
-<header><div class="brand"><h1><img src="assets/mizarScan-logo.webp" alt="mizarScan" width="760" height="277"></h1><span class="ver" id="ver">Ver.0.7</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
+<header><div class="brand"><h1><img src="assets/mizarScan-logo.webp" alt="mizarScan" width="760" height="277"></h1><span class="ver" id="ver">Ver.0.8</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
 <div class="view" id="view"><span class="placeholder">「スキャン開始」でカメラを起動<br>または写真から読み取り</span><video id="video" playsinline muted></video><div class="guide"></div><button id="torch" disabled>ライト</button></div>
 <p class="status" id="status" role="status" aria-live="polite">JavaScriptが実行されていません。このファイルを直接プレビューせず、HTTPSのWebページとしてSafariで開いてください。</p>
 <section class="result" aria-label="読み取り結果">
@@ -123,14 +123,12 @@ a{color:#087d79}
 <label class="opt"><input type="checkbox" id="cfgAllowGtin">照会URLにGTINを含める</label>
 <p>組織で許可された場合のみONにしてください。OFFの場合はGTINをコピーし、mizarStockの照会画面だけを開きます。</p>
 <p id="cfgState">接続設定はこの端末のブラウザ内に保存されます（接続先URL・環境名・GTIN送信許可のみ。パスワード・トークン・在庫情報・画像は保存しません）。承認済み端末でのみ登録してください。</p>
-<div class="sdcfg" id="sdCfg"><h3 style="margin-top:8px">直接照会（方式B・検証中）</h3>
-<p class="mockbar" id="sdMockBar" hidden>モック動作中：表示はすべて架空データです（実在庫・実店舗ではありません）。試験用ID「mock」／パスワード「mock」。</p>
-<label class="opt"><input type="checkbox" id="sdEnable">登録済みの接続先を直接照会に使う（承認済みAPIの場合のみ）</label>
-<p id="sdAuthState">直接照会：未設定</p>
-<input type="text" id="sdId" placeholder="STOREログインID" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64">
-<input type="password" id="sdPw" placeholder="パスワード" autocomplete="off" maxlength="128">
-<div class="btnrow" style="margin-top:8px"><button id="sdLogin" disabled>ログイン</button><button id="sdLogout" disabled>ログアウト</button></div>
-<p>ストックモードでログイン中のみ、読み取ったGTIN（14桁）だけを送信して在庫を照会します。パスワードは保存しません。ログイン状態はこのページを開いている間だけ有効で、再読み込みすると再ログインが必要です。</p>
+<div class="sdcfg" id="sdCfg"><h3 style="margin-top:8px">直接照会（方式B・端末登録・検証中）</h3>
+<p class="mockbar" id="sdMockBar" hidden>モック動作中：表示はすべて架空データです（実在庫・実店舗ではありません）。「QRで登録・変更」の画面で「架空QRで試す」を押すと、架空の端末登録を試せます。</p>
+<p id="sdAuthState">直接照会：未登録</p>
+<p id="sdNotice" role="status" aria-live="polite" hidden></p>
+<div class="btnrow" style="margin-top:8px"><button id="sdLogout" disabled>この端末の登録を解除</button></div>
+<p>Stock管理者が発行した端末登録QR（v2）で登録した端末は、ストックモードで読み取ったGTIN（14桁）だけを送信して在庫を照会します。ID・パスワードは入力・保存しません。照会専用の権限（最大30日・試験期限以内）をこのブラウザ内に保存します。共有端末・未承認の端末では登録しないでください。端末登録QRは撮影・共有しないでください。</p>
 </div>
 </fieldset>
 <fieldset id="mBox"><legend>医薬品マスター管理</legend>
@@ -148,11 +146,11 @@ a{color:#087d79}
 <p id="saveState">設定はこの端末のブラウザ内に保存されます（モードと成功音のみ）。</p>
 <button class="primary close" data-close>閉じる</button></div></div>
 <div class="sheet" id="cfgSheet" hidden role="dialog" aria-modal="true" aria-labelledby="cfgTitle"><div class="panel"><h2 id="cfgTitle">接続設定QRの読み取り</h2>
-<p>mizarStockの管理者から受け取った接続設定QRを読み取ります。読み取っただけでは登録・接続しません。</p>
+<p>mizarStockの管理者から受け取った接続設定QR（v1）または端末登録QR（v2）を読み取ります。読み取っただけでは登録・接続しません。</p>
 <div class="cfgview" id="cfgView"><span id="cfgPh">カメラ準備中…</span><video id="cfgVideo" playsinline muted></video></div>
 <p id="cfgStatus" role="status" aria-live="polite">—</p>
-<div id="cfgConfirm" hidden><p>次の接続先を登録しますか？</p><p>環境名：<b id="cfgNewGroup"></b></p><p class="cfgurl" id="cfgNewUrl"></p></div>
-<div class="btnrow"><button class="primary" id="cfgOk" hidden>登録する</button><label class="file" id="cfgFileLabel">画像から読む<input type="file" id="cfgFile" accept="image/*"></label><button id="cfgCancel">キャンセル</button></div>
+<div id="cfgConfirm" hidden><p id="cfgQ">次の接続先を登録しますか？</p><p>環境名：<b id="cfgNewGroup"></b></p><p class="cfgurl" id="cfgNewUrl"></p><p id="cfgPairNote" hidden></p></div>
+<div class="btnrow"><button class="primary" id="cfgOk" hidden>登録する</button><label class="file" id="cfgFileLabel">画像から読む<input type="file" id="cfgFile" accept="image/*"></label><button id="cfgMock" hidden>架空QRで試す（モック）</button><button id="cfgCancel">キャンセル</button></div>
 </div></div>
 <div class="sheet" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="panel"><h2 id="infoTitle">詳細・注意事項</h2>
 <section id="sdSec" hidden><h3>Stock直接照会</h3><div id="sdDetail"></div></section>
@@ -161,9 +159,9 @@ a{color:#087d79}
 <div class="warn">医薬品名等はマスターとの照合結果であり、製品の一致を保証しません。必ず現物の表示と照合してください。CC-A合成部分は未対応。期限・ロットが表示されない場合、情報が存在しないとは限りません。調剤包装・販売包装のGTINは異なります。チェックディジット検証はコード形式の確認であり、製品の一致を保証しません。試作版のため調剤・在庫確定には使わないでください。</div>
 <p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語は、医薬品マスターで一意に照合できた場合は販売名・規格、それ以外はGTINと、「PMDA」「DSJP」のみです。「PMDA添文↗」はPMDAの電子添文（GS1コード）ページを新しいタブで直接開きます（全包装への対応や製品の一致は保証しません）。検索結果は必ず現物と照合してください。</p>
 <p>PTPは光の反射を避け、バーコード全体を枠内へ。ピントが合う距離で保持してください。</p>
-<p>画像・読み取り結果はこのページ内で処理され、永続保存しません（直接照会を有効にした場合のGTIN送信を除き、外部に送信しません）。端末内に保存するのは設定（モード・成功音）、mizarStock接続設定、取り込んだ医薬品マスターのみです。医薬品マスターとの照合は端末内で行い、外部に送信しません。ストックモードの在庫照会は、ボタンを押したときだけmizarStockの照会画面を新しいタブで開きます。GTINをURLに含めるのは設定で許可した場合のみです。直接照会（方式B・検証中）は、ストックモードで利用者が有効化してログインした場合のみ、読み取ったGTIN（14桁）だけを登録済みの接続先へ送信します。ロット・期限・画像は送信しません。パスワード・トークン・在庫情報は保存せず、再読み込みで再ログインが必要です。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
+<p>画像・読み取り結果はこのページ内で処理され、永続保存しません（直接照会で端末登録した場合のGTIN送信を除き、外部に送信しません）。端末内に保存するのは設定（モード・成功音）、mizarStock接続設定、取り込んだ医薬品マスター、直接照会の端末登録情報（照会専用の権限・端末ID・店舗表示名・有効期限）のみです。医薬品マスターとの照合は端末内で行い、外部に送信しません。ストックモードの在庫照会は、ボタンを押したときだけmizarStockの照会画面を新しいタブで開きます。GTINをURLに含めるのは設定で許可した場合のみです。直接照会（方式B・検証中）は、ストックモードで端末登録QR（v2）による登録に同意した場合のみ、読み取ったGTIN（14桁）だけを登録済みの接続先へ送信します。ロット・期限・画像・在庫情報は保存・送信しません。ID・パスワードは扱いません。端末登録情報はブラウザ内に保存されるため、共有端末では登録しないでください。読み取りエンジンはこのサイトから配信し、完全性を確認してから実行します。</p>
 <p id="diagnostic">動作環境：未確認（プレビューではカメラは動作しません）</p>
-<p>mizarScan Ver.0.7 / ZXing-WASM 2.2.0 / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
+<p>mizarScan Ver.0.8 Quick Scan Edition / ZXing-WASM 2.2.0（同一オリジン配信・完全性確認済みの固定版。zxing-wasm：MIT、zxing-cpp：Apache-2.0） / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
 <button class="primary close" data-close>閉じる</button></div></div>
 <script>
 'use strict';
@@ -189,10 +187,15 @@ function pmdaURL(g){return usableGTIN(g)?'https://www.pmda.go.jp/PmdaSearch/book
 function setSearch(on){for(const id of ['sExact','sPMDA','sDSJP','pmdaLink'])$(id).disabled=!on;$('searchHint').textContent=on?'検索結果は必ず現物と照合してください。':'検証済みGTINがある場合のみ検索できます。';}
 function setRaw(t){$('rawShort').textContent=t;$('rawFull').textContent=t;}
 function clearResult(){resultSeq++;lastGTIN='';$('gtin').textContent='—';$('gtin').className='none';for(const id of ['format','expiry','lot'])$(id).textContent='—';setRaw('—');$('note').textContent='';$('copy').disabled=true;setSearch(false);$('start').textContent='スキャン開始';stockUI();medReset();sdClearView();}
-function show(r){let p=parseResult(r);if(!usableGTIN(p.gtin))p.gtin='';resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(p.raw.replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。製品の一致は現物で確認。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();stockUI();medLookup(p.gtin,resultSeq);sdOnScan();}
+function show(r){let p=parseResult(r);if(!usableGTIN(p.gtin))p.gtin='';resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(maskPairText(p.raw).replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。製品の一致は現物で確認。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();stockUI();medLookup(p.gtin,resultSeq);sdOnScan();}
 function stop(){epoch++;running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;light=false;$('view').classList.remove('live');$('start').disabled=false;$('stop').disabled=true;$('torch').disabled=true;$('torch').textContent='ライト';}
 function deadline(p,ms,msg){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(msg)),ms)})]).finally(()=>clearTimeout(timer));}
-async function init(){if(!engine){engine=(async()=>{if(!window.ZXingWASM?.readBarcodes){await deadline(new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/iife/reader/index.js';script.onload=resolve;script.onerror=()=>reject(Error('読み取りライブラリの通信に失敗しました。'));document.head.appendChild(script);}),15000,'ライブラリ取得がタイムアウトしました。');}if(!window.ZXingWASM?.readBarcodes)throw Error('読み取りライブラリが利用できません。');await deadline(Promise.resolve(ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/reader/'+p},fireImmediately:true})),20000,'WASMの準備がタイムアウトしました。');})().catch(e=>{engine=null;throw e});}return engine;}
+/* 読み取りエンジン：固定版（zxing-wasm 2.2.0）を同一オリジンから配信。JSはSRI、WASMはSHA-256を照合してから実行する（外部CDNの実行コードは使わない） */
+const ZX_BASE='vendor/zxing-wasm-2.2.0/dist/',ZX_JS_SRI='sha384-ORNjogcRMJwz3SxEKsqA1Lh0P5UhEDmCpZ0s7Rl+fJgeKesLHqqP56lbOkY4RjRH',ZX_WASM_SHA256='68d20eb8c486afabf49fab6d9fbc5f118df8648ec6200e8039ef8912a169c00c';let zxVerified=false;
+async function init(){if(!engine){engine=(async()=>{if(!window.ZXingWASM?.readBarcodes){await deadline(new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=ZX_BASE+'iife/reader/index.js';script.integrity=ZX_JS_SRI;script.onload=resolve;script.onerror=()=>reject(Error('読み取りライブラリを読み込めません（通信失敗または完全性の不一致）。'));document.head.appendChild(script);}),15000,'ライブラリ取得がタイムアウトしました。');}if(!window.ZXingWASM?.readBarcodes)throw Error('読み取りライブラリが利用できません。');
+ const buf=await deadline((async()=>{const r=await fetch(ZX_BASE+'reader/zxing_reader.wasm',{cache:'no-cache',credentials:'same-origin'});if(!r.ok)throw Error('読み取りエンジン（WASM）を取得できません（HTTP '+r.status+'）。');return r.arrayBuffer();})(),20000,'WASMの取得がタイムアウトしました。');
+ if(!crypto.subtle)throw Error('安全なコンテキストではないため読み取りエンジンを検証できません。');const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==ZX_WASM_SHA256)throw Error('読み取りエンジン（WASM）の完全性を確認できません（ファイルが改変されている可能性）。');
+ await deadline(Promise.resolve(ZXingWASM.prepareZXingModule({overrides:{wasmBinary:buf,locateFile:p=>ZX_BASE+'reader/'+p},fireImmediately:true})),20000,'WASMの準備がタイムアウトしました。');zxVerified=true;})().catch(e=>{engine=null;throw e});}return engine;}
 async function decode(img){await init();return ZXingWASM.readBarcodes(img,{tryHarder:true,tryRotate:true,tryInvert:true,textMode:'HRI',maxNumberOfSymbols:1});}
 function frame(source,w,h,crop){let x=0,y=0,sw=w,sh=h;if(crop){x=Math.floor(w*.07);y=Math.floor(h*.24);sw=w-2*x;sh=h-2*y;}let scale=Math.min(1,1920/Math.max(sw,sh));canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));ctx.drawImage(source,x,y,sw,sh,0,0,canvas.width,canvas.height);return ctx.getImageData(0,0,canvas.width,canvas.height);}
 async function loop(id){if(!running||id!==epoch)return;try{if(video.readyState>=2&&video.videoWidth){let res=await decode(frame(video,video.videoWidth,video.videoHeight,++attempt%3!==0));if(id!==epoch||!running)return;if(res.length){stop();show(res[0]);return;}}}catch(e){if(id===epoch){stop();status('読み取りエラー：'+e.message);}return;}if(running&&id===epoch)setTimeout(()=>loop(id),180);}
@@ -210,13 +213,30 @@ function validStockUrl(u){if(typeof u!=='string'||u.length>300||!STOCK_RE.test(u
 function cleanGroup(g){return typeof g==='string'?g.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g,'').trim().slice(0,40):null;}
 function parseStockQR(text){let j;if(typeof text!=='string'||text.length>1024)return {error:'形式が違います'};try{j=JSON.parse(text);}catch(e){return {error:'mizarStock接続設定QRではありません'};}
  if(!j||typeof j!=='object'||Array.isArray(j))return {error:'mizarStock接続設定QRではありません'};const keys=Object.keys(j).sort().join();
- if(j.type!=='mizarStock')return {error:'mizarStock接続設定QRではありません'};if(j.schemaVersion!==1)return {error:'対応していない設定形式です（schemaVersion）'};
+ if(j.type!=='mizarStock')return {error:'mizarStock接続設定QRではありません'};if(j.schemaVersion===2)return parsePairQR(text,j,keys);if(j.schemaVersion!==1)return {error:'対応していない設定形式です（schemaVersion）'};
  if(keys!=='group,schemaVersion,type,url')return {error:'設定QRに不明な項目があります'};if(!validStockUrl(j.url))return {error:'接続先URLが許可された形式ではありません'};
  const g=cleanGroup(j.group);if(g===null)return {error:'環境名が不正です'};return {cfg:{url:j.url,group:g}};}
-function loadStockCfg(){stockCfg=null;try{const s=JSON.parse(localStorage.getItem(STOCK_KEY)||'null');if(s===null)return;const g=cleanGroup(s&&s.group);if(s&&typeof s==='object'&&validStockUrl(s.url)&&g!==null){stockCfg={url:s.url,group:g,allowGtin:s.allowGtin===true};if(s.direct===true)stockCfg.direct=true;}else cfgMsg('保存済みの接続設定が不正なため使用しません。QRで登録し直してください。',true);}catch(e){cfgMsg('保存済みの接続設定を読み込めません。QRで登録し直してください。',true);}}
+/* JSON（構文検証済み）の最上位オブジェクトの項目名を、エスケープを復号した上で出現順にすべて返す（重複検出用。JSON.parseは重複を1つにまとめるため） */
+function jsonTopKeys(text){const keys=[];let d=0,i=0,last=null;try{while(i<text.length){const ch=text[i];
+ if(ch==='"'){let k=i+1;while(text[k]!=='"'){if(text[k]==='\\')k++;k++;if(k>=text.length)return null;}last=text.slice(i,k+1);i=k+1;continue;}
+ if(ch==='{'||ch==='[')d++;else if(ch==='}'||ch===']')d--;else if(ch===':'&&d===1&&last!==null)keys.push(JSON.parse(last));if(!/\s/.test(ch))last=ch==='"'?last:null;i++;}}catch(e){return null;}return keys;}
+/* 端末登録QR（v2・6項目）：重複キーも拒否。コードはこの画面のメモリ上でのみ扱い、表示・保存・ログ出力しない */
+function parsePairQR(text,j,keys){if(keys!=='code,expiresAt,group,schemaVersion,type,url')return {error:'端末登録QRに不明な項目があります'};
+ const tk=jsonTopKeys(text);if(!tk||tk.length!==6||new Set(tk).size!==6)return {error:'端末登録QRの項目が重複しています'};
+ if(!validStockUrl(j.url))return {error:'接続先URLが許可された形式ではありません'};const g=cleanGroup(j.group);if(g===null)return {error:'環境名が不正です'};
+ if(typeof j.code!=='string'||!/^[0-9a-f]{64}$/.test(j.code))return {error:'端末登録コードの形式が不正です'};if(!Number.isSafeInteger(j.expiresAt))return {error:'有効期限の形式が不正です'};
+ if(Date.now()>=j.expiresAt)return {error:'端末登録QRの有効期限が切れています（端末の時刻も確認してください）。Stock管理者に新しいQRを発行してもらってください'};
+ return {cfg:{v:2,url:j.url,group:g,code:j.code,expiresAt:j.expiresAt}};}
+/* 通常の医薬品スキャンで端末登録QR（v2）等を読んだ場合はコードを表示しない */
+function maskPairText(t){if(typeof t!=='string')return t;let j=null;try{j=JSON.parse(t);}catch(e){}
+ const isObj=!!j&&typeof j==='object'&&!Array.isArray(j),dec=t.replace(/\\u([0-9a-fA-F]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+ /* 復号後の項目名・値で判定。形式不正・入れ子等も、mizarStockを含みcode項目または64桁16進を含むものは表示しない */
+ const pair=(isObj&&(Object.prototype.hasOwnProperty.call(j,'code')||(j.type==='mizarStock'&&j.schemaVersion!==1)))||(/mizar\s*stock/i.test(dec)&&(/code/i.test(dec)||/[0-9a-f]{64}/i.test(dec)));
+ if(!pair)return t;return '［mizarStock端末登録QR：コードは表示しません。設定の「QRで登録・変更」から読み取ってください］';}
+function loadStockCfg(){stockCfg=null;try{const s=JSON.parse(localStorage.getItem(STOCK_KEY)||'null');if(s===null)return;const g=cleanGroup(s&&s.group);if(s&&typeof s==='object'&&validStockUrl(s.url)&&g!==null){stockCfg={url:s.url,group:g,allowGtin:s.allowGtin===true};}else cfgMsg('保存済みの接続設定が不正なため使用しません。QRで登録し直してください。',true);}catch(e){cfgMsg('保存済みの接続設定を読み込めません。QRで登録し直してください。',true);}}
 function stockStored(){try{return {ok:true,v:localStorage.getItem(STOCK_KEY)};}catch(e){return {ok:false,v:undefined};}}
 /* 保存後に読み戻して一致を確認する。確認できない場合は成功扱いせず、再読み込みで旧設定（旧接続先・GTIN送信許可）が復活しないよう端末内の設定削除を試みる */
-function saveStockCfg(){const want=stockCfg?JSON.stringify(Object.assign({url:stockCfg.url,group:stockCfg.group,allowGtin:stockCfg.allowGtin},stockCfg.direct===true?{direct:true}:{})):null;let ok=false;
+function saveStockCfg(){const want=stockCfg?JSON.stringify({url:stockCfg.url,group:stockCfg.group,allowGtin:stockCfg.allowGtin}):null;let ok=false;
  try{if(want!==null)localStorage.setItem(STOCK_KEY,want);else localStorage.removeItem(STOCK_KEY);const g=stockStored();ok=g.ok&&g.v===want;}catch(e){ok=false;}
  if(ok){cfgMsg(stockCfg?'接続設定をこの端末に保存しました。':'接続設定を解除しました（端末内から削除済み）。',false);return true;}
  try{localStorage.removeItem(STOCK_KEY);}catch(e){}let g=stockStored();if(!(g.ok&&g.v===null)){try{localStorage.setItem(STOCK_KEY,'null');}catch(e){}g=stockStored();}
@@ -227,12 +247,13 @@ function cfgMsg(s,bad){const e=$('cfgState');e.textContent=s;e.classList.toggle(
 function cfgRender(){const c=stockCfg;$('cfgGroup').textContent=c?(c.group||'（名称なし）'):'未登録';$('cfgUrl').textContent='接続先：'+(c?c.url:'未登録');$('cfgClear').disabled=!c;$('cfgAllowGtin').checked=!!(c&&c.allowGtin);$('cfgAllowGtin').disabled=!c;}
 function stockLinkURL(c,g){if(!c||!validStockUrl(c.url)||!usableGTIN(g))return '';return c.url+'?view=scan'+(c.allowGtin===true?'&gtin='+g:'');}
 function stockUI(){cfgRender();$('stockRow').dataset.conn=stockCfg?'registered':'unregistered'; /* 認証切れ等はStock側で判定（方式Aでは検知しない） */
-if(sdLoginBusy&&(settings.mode!=='stock'||sdLoginEp!==sdEndpoint()))sdCancelLogin('接続先またはモードが変更されたため、ログインを中止しました。');
-if(sdAuth&&settings.mode!=='stock'){sdEndAuth();sdAuthMsg('ストックモードを終了したためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);} /* スタンドアロンは外部通信しないため失効要求は送らない */
-else if(sdAuth&&sdAuth.ep!==sdEndpoint()){const a=sdAuth;sdEndAuth();if(a.ep)sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});sdAuthMsg('接続先が変更または直接照会が無効化されたためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);}
+if(sdPairBusy&&settings.mode!=='stock')sdCancelPair('モードが変更されたため、端末登録を中止しました。');
+/* スタンドアロン：通信ゼロ。メモリ上の照会権限・在庫表示は消去し、端末内の登録情報は保持（ストック再選択で期限内なら復元） */
+if(sdAuth&&settings.mode!=='stock'){sdEndAuth();sdAuthMsg('スタンドアロンに切り替えたため直接照会を停止しました（通信なし）。端末の登録情報は保持しており、ストックモードに戻すと有効期限内なら再開します。',false);}
+else if(sdAuth&&(sdAuth.ep!==sdEndpoint()||!stockCfg||sdAuth.url!==stockCfg.url)){sdUnregister(sdAuth,'接続先が変更または解除されたため、この端末の登録を解除しました',true);}
 if(!sdAuth)sdLast=null;
-sdRenderCfg();const on=settings.mode==='stock';$('stockRow').hidden=!on;const dOn=on&&!!sdEndpoint();$('sdGo').hidden=!dOn;$('stockGo').textContent=dOn?'Stock画面↗':'mizarStockで在庫照会↗';if(!on){sdClearView();return;}const g=usableGTIN(lastGTIN);$('stockGo').disabled=!g;$('sdGo').disabled=!g||sdBusy;
- $('stockMsg').textContent=dOn?(sdAuth?'直接照会：ログイン中'+(SD_MOCK?'【モック・架空データ】':'')+'。読み取ると自動で照会します。':'直接照会：未ログイン（設定でログイン）。Stock画面↗は利用できます。'+(SD_MOCK?'【モック】':'')):!stockCfg?'未接続：設定の「mizarStock接続設定」で接続設定QRを登録してください。':!g?'有効なGTINを読み取ると照会できます（'+(stockCfg.group||'登録済み環境')+'）。':stockCfg.allowGtin?'照会画面をGTIN付きで開きます。結果はmizarStock側で確認してください。':'GTINをコピーして照会画面を開きます（GTIN送信は未許可）。';}
+sdRenderCfg();const on=settings.mode==='stock';$('stockRow').hidden=!on;const dOn=on&&!!sdAuth;$('sdGo').hidden=!dOn;$('stockGo').textContent=dOn?'Stock画面↗':'mizarStockで在庫照会↗';if(!on){sdClearView();return;}const g=usableGTIN(lastGTIN);$('stockGo').disabled=!g;$('sdGo').disabled=!g||sdBusy;
+ $('stockMsg').textContent=dOn?'直接照会：端末登録済み（'+(sdAuth.store||'—')+'）'+(SD_MOCK?'【モック・架空データ】':'')+'。読み取ると自動で照会します。':!stockCfg?'未接続：設定の「mizarStock接続設定」で接続設定QRを登録してください。':!g?'有効なGTINを読み取ると照会できます（'+(stockCfg.group||'登録済み環境')+'）。':stockCfg.allowGtin?'照会画面をGTIN付きで開きます。結果はmizarStock側で確認してください。':'GTINをコピーして照会画面を開きます（GTIN送信は未許可）。';}
 $('stockGo').onclick=()=>{const g=lastGTIN;if(settings.mode!=='stock'||!usableGTIN(g)){stockUI();return;}
  if(stockCfg&&!validStockUrl(stockCfg.url)){stockCfg=null;cfgMsg('接続設定が不正なため無効化しました。QRで登録し直してください。',true);}
  if(!stockCfg){stockUI();status('mizarStockが未接続です。設定から接続設定QRを登録してください。');openSheet('settings');return;}
@@ -241,71 +262,125 @@ $('stockGo').onclick=()=>{const g=lastGTIN;if(settings.mode!=='stock'||!usableGT
  else status('mizarStockの照会画面を開きました。結果はmizarStock側で確認してください。');
  window.open(url,'_blank','noopener,noreferrer');};
 $('cfgAllowGtin').onchange=()=>{if(!stockCfg){$('cfgAllowGtin').checked=false;return;}stockCfg.allowGtin=$('cfgAllowGtin').checked;saveStockCfg();stockUI();};
-$('cfgClear').onclick=()=>{if(!stockCfg)return;if(!window.confirm('mizarStockの接続設定を解除しますか？'))return;stockCfg=null;saveStockCfg();stockUI();};
-/* 方式B：Stock直接照会（連携契約案 v1）。外部通信はストックモード・接続先の明示同意・ログイン済みの場合に限る。
-   トークンはこのページのメモリのみ（保存・URL・ログ出力なし）。送信するのはGTIN（14桁）のみ。応答はスキーマ検証しtextContentで描画する。
-   同時照会は1件、照会世代で古い応答を破棄。自動ハートビート・バックグラウンド延命なし。 */
-const SD_MOCK=/(?:^|[?&])stockmock=1(?:&|$)/.test(location.search),SD_TIMEOUT=20000,SD_DUP_MS=10000;
+$('cfgClear').onclick=()=>{if(!stockCfg)return;if(!window.confirm('mizarStockの接続設定を解除しますか？'+(sdAuth||sdRegInfo?'\nこの端末の直接照会の登録も解除されます。':'')))return;sdCancelPair('接続設定が解除されたため、端末登録を中止しました。');stockCfg=null;saveStockCfg();stockUI();sdSync();};
+/* 方式B：Stock直接照会（QRペアリング連携契約 v2）。外部通信はストックモードで、端末登録QR（v2）の確認・同意によりペアリングした場合に限る。
+   ペアリングで得た照会専用Bearer（token）は専用IndexedDB（mizarScan.device）に、オリジン・接続先・deviceId・期限と紐づけて保存する（最大30日・試験期限以内。
+   IndexedDBはXSS等に対して安全な金庫ではない）。送信するのはGTIN（14桁）のみ。応答はスキーマ検証しtextContentで描画する。
+   同時照会は1件、照会世代・ペアリング世代で古い応答を破棄。自動ハートビート・期限延長・コードの自動再送なし。 */
+const SD_MOCK=/(?:^|[?&])stockmock=1(?:&|$)/.test(location.search),SD_TIMEOUT=20000,SD_DUP_MS=10000,SD_SV=2,SD_MAX_AGE=30*24*3600*1000;
+
 const SD_ST={REPORTED_POSITIVE:1,REPORTED_ZERO:1,REPORTED_NEGATIVE:1,NO_RECORD:1,UNVERIFIED:1},SD_SUP={normal:'通常出荷',limited:'限定出荷',stopped:'供給停止',UNKNOWN:'不明'};
 const SD_MSG={NOT_FOUND:['Stock未登録','warn','このGTINはStockに登録されていません。'],UNVERIFIED:['Stock未確認','warn','Stockで商品を確認できません（確定しません）。'],AMBIGUOUS:['Stock複数候補','warn','Stockで複数の候補があります（確定しません）。'],INVALID_GTIN:['GTIN不正','bad','StockがGTINを不正と判定しました。'],ERROR:['Stockエラー','bad','Stock側でエラーが発生しました。時間をおいて再照会してください。']};
 /* 列挙値の検証：文字列かつ列挙表自身のプロパティのみ許可（toString・constructor・__proto__等の継承プロパティを受け入れない） */
 const sdIn=(t,v)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(t,v);
-let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdLoginBusy=false,sdView=null,sdLoginGen=0,sdLoginEp='',sdSid=0;
-/* リンク：連携契約で確認できた固定検索先のホストのみ表示する。契約v1では未確定のため空（リンクは表示しない）。 */
+let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdView=null,sdSid=0,sdPairBusy=false,sdPairGen=0,sdSyncGen=0,sdRegInfo=null;
+/* このタブで解除・失効させたtoken（削除完了前の同期で復活させない） */
+const sdGone=new Set();
+/* リンク：連携契約で確認できた固定検索先のホストのみ表示する。契約では許可先が未確定のため空（リンクは表示しない）。 */
 const SD_LINK_HOSTS=[];
-function sdEndpoint(){return SD_MOCK?'mock:':(stockCfg&&stockCfg.direct===true&&validStockUrl(stockCfg.url)?stockCfg.url:'');}
-function sdOn(){return settings.mode==='stock'&&!!sdEndpoint();}
-function sdAuthed(){if(sdAuth&&(Date.now()>=sdAuth.expiresAt||sdAuth.ep!==sdEndpoint()||settings.mode!=='stock'))sdDrop('ログインの有効期限が切れました。再ログインしてください（端末側は消去済み）。');return !!sdAuth;}
-/* 認証の端末側消去（期限タイマー・照会キャッシュ・待機照会・在庫表示も消す） */
+/* 接続先：モック時は 'mock:'（通信しない）。それ以外は登録済み接続先（QR v1/v2）。直接照会はペアリング済み（sdAuth）の場合のみ */
+function sdEndpoint(){return SD_MOCK?'mock:':(stockCfg&&validStockUrl(stockCfg.url)?stockCfg.url:'');}
+function sdOn(){return settings.mode==='stock'&&!!sdEndpoint()&&!!sdAuth;}
+function sdAuthed(){if(sdAuth&&Date.now()>=sdAuth.expiresAt)sdDrop('端末登録の有効期限が切れました（端末内の登録情報を削除しました）。Stock管理者に新しい端末登録QRを発行してもらってください。');else if(sdAuth&&(sdAuth.ep!==sdEndpoint()||!stockCfg||sdAuth.url!==stockCfg.url||settings.mode!=='stock'))stockUI();return !!sdAuth;}
+/* 照会状態の端末側消去（メモリ上のトークン・期限タイマー・照会キャッシュ・待機照会・在庫表示）。端末内の登録情報（IndexedDB）は別途 sdForget で削除する */
 function sdEndAuth(){sdAuth=null;sdLast=null;sdPending=null;clearTimeout(sdTimer);sdTimer=null;sdClearView();}
-/* 実行中のログインを無効化（遅延応答で認証を復活させない） */
-function sdCancelLogin(msg){if(!sdLoginBusy)return;sdLoginGen++;sdLoginBusy=false;sdLoginEp='';sdAuthMsg(msg,true);}
-async function sdRpc(ep,body){if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
- try{const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
+
+async function sdRpc(ep,body){if(settings.mode!=='stock')return {kind:'CONFIG'}; /* スタンドアロンではStock通信（pair・lookup・logout）を一切発行しない */
+ if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const bs=JSON.stringify(body);if(bs.length>1024)return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
+ try{const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:bs,mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
   const text=await res.text();if(text.length>500000)return {kind:'BAD'};let j;try{j=JSON.parse(text);}catch(e){return {kind:'BAD'};}
-  return j&&typeof j==='object'&&!Array.isArray(j)&&j.schemaVersion===1&&typeof j.status==='string'?{kind:'OK',j}:{kind:'BAD'};}
+  return j&&typeof j==='object'&&!Array.isArray(j)&&j.schemaVersion===SD_SV&&typeof j.status==='string'?{kind:'OK',j}:{kind:'BAD'};}
  catch(e){return {kind:e&&e.name==='AbortError'?'TIMEOUT':'NETWORK'};}finally{clearTimeout(t);}}
 function sdCommErr(k){return k==='TIMEOUT'?'Stockから応答がありません（タイムアウト・認証エラーではありません）。':k==='BAD'?'Stockの応答形式が不正です。':k==='CONFIG'?'接続先が不正です。':'Stockと通信できません（通信失敗・認証エラーではありません）。';}
-/* 認証 */
-function sdAuthMsg(t,bad){const e=$('sdAuthState');e.textContent=t;e.classList.toggle('err',!!bad);}
-function sdRenderCfg(){const ep=sdEndpoint(),stock=settings.mode==='stock';$('sdMockBar').hidden=!SD_MOCK;$('sdEnable').checked=SD_MOCK||!!(stockCfg&&stockCfg.direct===true);$('sdEnable').disabled=SD_MOCK||!stockCfg;
- const a=sdAuth&&Date.now()<sdAuth.expiresAt;$('sdLogin').disabled=sdLoginBusy||!ep||!stock||!!a;$('sdLogout').disabled=sdLoginBusy||!sdAuth;$('sdId').disabled=$('sdPw').disabled=!!a||!ep;
- if(sdLoginBusy)return;const cur=$('sdAuthState').textContent,sticky=cur&&!cur.startsWith('直接照会：');if(!ep){if(!sticky)sdAuthMsg('直接照会：未設定（接続設定QRを登録し、上のチェックで直接照会を有効にしてください）',false);}
- else if(a)sdAuthMsg('直接照会：ログイン中（'+sdAuth.id+'／有効期限 '+new Date(sdAuth.expiresAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'）'+(SD_MOCK?'【モック】':''),false);
- else{if(sticky)return;sdAuthMsg(stock?'直接照会：未ログイン':'直接照会：ストックモードでログインできます',false);}}
-function sdSetAuth(a){a.sid=++sdSid;sdAuth=a;sdLast=null;clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth===a)sdDrop('ログインの有効期限が切れました。再ログインしてください。');},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
-function sdDrop(msg){sdEndAuth();sdAuthMsg(msg,true);sdRenderCfg();stockUI();}
-async function sdLogin(){const ep=sdEndpoint();if(sdLoginBusy||!ep||settings.mode!=='stock'||sdAuthed())return;const id=$('sdId').value.trim(),pw=$('sdPw').value;$('sdPw').value='';
- if(!id||id.length>64||!pw||pw.length>128){sdAuthMsg('IDとパスワードを入力してください。',true);return;}
- const lg=++sdLoginGen;sdLoginBusy=true;sdLoginEp=ep;sdRenderCfg();sdAuthMsg('ログイン中…',false);const r=await sdRpc(ep,{schemaVersion:1,action:'login',id,password:pw});
- const j=r.j,good=r.kind==='OK'&&j.status==='OK'&&typeof j.token==='string'&&/^[0-9a-f]{64}$/.test(j.token)&&Number.isFinite(j.expiresAt)&&j.expiresAt>Date.now();
- /* 中止済み（モード切替・接続先変更等）の遅延応答：認証にせず、ストックモードかつ同じ接続先の場合のみ失効を要求（スタンドアロンでは通信しない） */
- if(lg!==sdLoginGen||ep!==sdEndpoint()||settings.mode!=='stock'){if(good&&settings.mode==='stock'&&ep===sdEndpoint())sdRpc(ep,{schemaVersion:1,action:'logout',token:j.token});if(lg===sdLoginGen){sdLoginBusy=false;sdLoginEp='';sdAuthMsg('接続先またはモードが変更されたため、ログインを中止しました。',true);}sdRenderCfg();return;}
- sdLoginBusy=false;sdLoginEp='';
- if(good){sdSetAuth({token:j.token,expiresAt:j.expiresAt,id,ep});sdAuthMsg('',false);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);return;}
- sdAuthMsg(r.kind!=='OK'?'ログインできません：'+sdCommErr(r.kind):j.status==='AUTH_REQUIRED'?'ログインできません：IDまたはパスワードを確認してください。':j.status==='ERROR'?'ログインできません：Stock側でエラーが発生しました。':'ログインできません：'+sdCommErr('BAD'),true);sdRenderCfg();}
-async function sdLogout(reason){const a=sdAuth;if(!a)return;sdEndAuth();sdRenderCfg();stockUI();
- let ok=false;if(settings.mode==='stock'&&a.ep){sdAuthMsg('ログアウト中…',false);const r=await sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});ok=r.kind==='OK'&&r.j.status==='OK';}
- if(sdAuth)return;sdAuthMsg((reason||'ログアウトしました')+(ok?'（サーバー失効済み）。':'（端末側は消去済み・サーバー失効未確認）。'),!ok);sdRenderCfg();}
+/* 端末登録情報（専用IndexedDB。保存するのは接続先・token・deviceId・店舗表示名・環境名・期限・登録日時のみ） */
+const D_DB='mizarScan.device',D_KEY='current',SD_TOK=/^[0-9a-f]{64}$/,SD_DEV=/^[0-9a-f]{24}$/;let dDbP=null,sdBC=null;
+function dOpen(){if(!dDbP)dDbP=new Promise((res,rej)=>{if(!window.indexedDB)return rej(Error('この環境では端末内データベースを利用できません'));const q=indexedDB.open(D_DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('cred'))q.result.createObjectStore('cred');};q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>{db.close();dDbP=null;};res(db);};q.onerror=()=>rej(q.error||Error('端末内データベースを開けません'));q.onblocked=()=>rej(Error('端末内データベースが他のタブで使用中です'));}).catch(e=>{dDbP=null;throw e;});return dDbP;}
+function dTx(mode,fn){return dOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('cred',mode),r=fn(t.objectStore('cred'));t.oncomplete=()=>res(r&&'result' in r?r.result:undefined);t.onerror=t.onabort=()=>rej(t.error||Error('端末内データベースの処理に失敗しました'));}));}
+function dGet(){return dTx('readonly',s=>s.get(D_KEY));}
+/* 保存後に読み戻して一致を確認（確認できない場合は成功扱いしない） */
+async function dPut(rec){await dTx('readwrite',s=>s.put(rec,D_KEY));const b=await dGet();if(!b||b.token!==rec.token||b.expiresAt!==rec.expiresAt)throw Error('保存内容を確認できません');}
+/* 削除：tokenを指定した場合は、そのtokenの登録情報だけを削除（他タブが新しく登録した情報を消さない）。削除後に読み戻して確認 */
+async function dDel(tok){await dTx('readwrite',s=>{if(!tok){s.delete(D_KEY);return null;}const g=s.get(D_KEY);g.onsuccess=()=>{if(g.result&&g.result.token===tok)s.delete(D_KEY);};return null;});const b=await dGet();if(b&&(!tok||b.token===tok))throw Error('削除を確認できません');}
+function sdBcPost(){try{if(!sdBC)sdBC=new BroadcastChannel('mizarScan.device');sdBC.postMessage({t:'changed'});}catch(e){}}
+const cleanStore=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g,'').trim().slice(0,80):null;
+/* 登録情報の形式・期限・オリジン・接続先の確認。'ok'／'expired'／'bad'／'other'（モックと実接続先の取り違え：削除しない）／'url'（登録済み接続先と不一致） */
+function sdRecCheck(r){const now=Date.now();if(!r||typeof r!=='object'||r.v!==1||r.origin!==location.origin||typeof r.token!=='string'||!SD_TOK.test(r.token)||typeof r.deviceId!=='string'||!SD_DEV.test(r.deviceId)||!Number.isFinite(r.expiresAt)||!Number.isFinite(r.pairedAt)||r.pairedAt>now+300000||r.expiresAt>r.pairedAt+SD_MAX_AGE||!validStockUrl(r.url)||(r.ep!=='mock:'&&r.ep!==r.url)||cleanStore(r.store)===null)return 'bad';
+ if(now>=r.expiresAt)return 'expired';if((r.ep==='mock:')!==SD_MOCK)return 'other';if(!stockCfg||stockCfg.url!==r.url)return 'url';return 'ok';}
+function sdFmtTime(t){return new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function sdAuthMsg(t,bad){const e=$('sdNotice');e.textContent=t;e.hidden=!t;e.classList.toggle('err',!!bad);}
+function sdRenderCfg(){const stock=settings.mode==='stock',a=sdAuth&&Date.now()<sdAuth.expiresAt?sdAuth:null,r=sdRegInfo;$('sdMockBar').hidden=!SD_MOCK;$('cfgMock').hidden=!SD_MOCK;
+ $('sdLogout').disabled=sdPairBusy||!(a||r);let t;
+ if(sdPairBusy)t='直接照会：端末を登録中…（Stockと通信しています）';
+ else if(a)t='直接照会：端末登録済み（店舗：'+(a.store||'—')+'／有効期限 '+sdFmtTime(a.expiresAt)+'）。サーバー確認：'+(a.verified?'済み（最後の照会で確認）':'未確認（最初の照会で確認します）')+(a.persisted?'':'。この端末に保存できなかったため、このページを開いている間のみ有効です（再読み込み後は新しいQRで再登録が必要）')+(SD_MOCK?'【モック・架空】':'');
+ else if(r)t='直接照会：この端末は登録済みです（店舗：'+(r.store||'—')+'／有効期限 '+sdFmtTime(r.expiresAt)+'）。'+(stock?'登録情報を確認しています…':'ストックモードで照会できます（スタンドアロンでは通信しません）。');
+ else t='直接照会：未登録。Stock管理者が発行した端末登録QR（v2）を「QRで登録・変更」から読み取ると、ID・パスワードなしで照会できます。'+(SD_MOCK?'【モック】「架空QRで試す」を利用できます。':'');
+ $('sdAuthState').textContent=t;}
+function sdSetAuth(a){a.sid=++sdSid;a.verified=false;sdAuth=a;sdLast=null;sdArm(a);}
+/* 期限タイマー：setTimeoutの最大遅延（約24.8日）で発火した時点で期限前なら、残り時間で再設定する */
+function sdArm(a){clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth!==a)return;if(Date.now()<a.expiresAt)sdArm(a);else sdAuthed();},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
+/* 端末内の登録情報を削除（指定tokenのもののみ）。削除できない場合は旧登録が復活し得ることを警告する */
+async function sdForget(tok){let ok=true;try{await dDel(tok);}catch(e){ok=false;}sdBcPost();return ok;}
+const SD_DEL_WARN='【警告】端末内の登録情報を削除できませんでした。再読み込みすると以前の登録が復活する可能性があります。Stock管理者に、この端末の登録解除を依頼してください。';
+/* 失効（期限切れ・AUTH_REQUIRED等）：在庫・待機照会を消去し、端末内の登録情報も削除する（サーバーへは送らない） */
+function sdDrop(msg){const a=sdAuth;if(a)sdGone.add(a.token);sdSyncGen++;sdEndAuth();sdRegInfo=null;sdAuthMsg(msg,true);sdRenderCfg();stockUI();if(a)sdForget(a.token).then(ok=>{if(!ok)sdAuthMsg(msg+SD_DEL_WARN,true);});}
+/* 登録解除（ログアウト）：端末側の消去を優先し、ストックモードの場合のみサーバーへ失効を要求。成功応答を確認できた場合のみ「失効済み」 */
+async function sdUnregister(a,reason,send){sdGone.add(a.token);sdSyncGen++;if(sdAuth&&sdAuth.token===a.token)sdEndAuth();sdRegInfo=null;sdRenderCfg();stockUI();sdAuthMsg(reason+'（処理中…）',false);
+ const delOk=await sdForget(a.token);let srv=false;if(send&&settings.mode==='stock'&&a.ep){const r=await sdRpc(a.ep,{schemaVersion:SD_SV,action:'logout',token:a.token});srv=r.kind==='OK'&&r.j.status==='OK';}
+ sdAuthMsg(reason+(srv?'（サーバー失効済み）。':'（端末側は消去済み・サーバー失効未確認。必要に応じてStock管理者に端末の解除を依頼してください）。')+(delOk?'':SD_DEL_WARN),!srv||!delOk);sdRenderCfg();}
+/* 端末内の登録情報と画面状態の同期（起動時・ストック再選択・画面復帰・別タブ通知・接続先変更時）。期限を延ばさず、通信もしない */
+async function sdSync(){const sg=++sdSyncGen;let rec=null;try{rec=await dGet();}catch(e){if(sg!==sdSyncGen)return;sdRegInfo=null;if(!sdAuth&&settings.mode==='stock'&&stockCfg)sdAuthMsg('端末内の登録情報を読み込めません（'+e.message+'）。',true);sdRenderCfg();return;}
+ if(sg!==sdSyncGen||sdPairBusy)return;if(rec&&typeof rec.token==='string'&&sdGone.has(rec.token))rec=null;const c=rec?sdRecCheck(rec):'none';
+ if(c==='bad'||c==='expired'||c==='url'){const ok=await sdForget(rec.token);if(sg!==sdSyncGen)return;sdAuthMsg((c==='expired'?'端末登録の有効期限が切れたため、端末内の登録情報を削除しました。':c==='url'?'登録済みの接続先と一致しないため、端末内の登録情報を削除しました（サーバー失効未確認）。':'端末内の登録情報が不正なため削除しました。')+(ok?'':SD_DEL_WARN),true);rec=null;}
+ const ok=c==='ok';sdRegInfo=ok?{store:cleanStore(rec.store),expiresAt:rec.expiresAt}:null;
+ if(settings.mode==='stock'){if(ok&&(!sdAuth||sdAuth.token!==rec.token)&&!(sdAuth&&sdAuth.pairedAt>=rec.pairedAt)){if(sdAuth)sdEndAuth();sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:cleanStore(rec.store),ep:rec.ep,url:rec.url,persisted:true,pairedAt:rec.pairedAt});}
+  else if(!ok&&sdAuth&&sdAuth.persisted){sdEndAuth();sdAuthMsg('端末登録が解除されたか期限が切れたため、直接照会を停止しました（他のタブでの解除を含む）。',true);}}
+ sdRenderCfg();stockUI();}
+/* QR v2のペアリング（同意後に1回だけ送信。コードの自動再送はしない） */
+function sdCancelPair(msg){if(!sdPairBusy)return;sdPairGen++;sdPairBusy=false;sdAuthMsg(msg,true);sdRenderCfg();}
+async function sdPair(c){const code=c.code;c.code=null;if(settings.mode!=='stock'){sdAuthMsg('端末登録はストックモードでのみ行えます。',true);return;}
+ if(!(Date.now()<c.expiresAt)){sdAuthMsg('端末登録QRの有効期限が切れています。Stock管理者に新しいQRを発行してもらってください。',true);return;}
+ const ep=SD_MOCK?'mock:':c.url,pg=++sdPairGen;sdPairBusy=true;sdAuthMsg('',false);sdRenderCfg();let zxOk=false;try{await init();zxOk=zxVerified;}catch(e){}
+ if(pg!==sdPairGen||settings.mode!=='stock')return; /* 待機中に中止（モード切替・接続設定の変更等）：codeを送信しない */
+ const r=await sdRpc(ep,{schemaVersion:SD_SV,action:'pair',code});const j=r.j||{};
+ const good=r.kind==='OK'&&j.status==='OK'&&Object.keys(j).sort().join()==='deviceId,expiresAt,schemaVersion,status,store,token'&&typeof j.token==='string'&&SD_TOK.test(j.token)&&typeof j.deviceId==='string'&&SD_DEV.test(j.deviceId)&&cleanStore(j.store)!==null&&Number.isFinite(j.expiresAt)&&j.expiresAt>Date.now();
+ /* 中止済み（モード切替・接続設定の変更・別のペアリング）の遅延応答：登録せず、ストックモードの場合のみ発行されたtokenの失効を要求 */
+ if(pg!==sdPairGen||settings.mode!=='stock'){if(good&&settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});if(pg===sdPairGen){sdPairBusy=false;sdAuthMsg('端末登録を中止しました（発行された権限は使用しません）。',true);sdRenderCfg();}return;}
+ if(!good){sdPairBusy=false;sdAuthMsg(r.kind==='TIMEOUT'||r.kind==='NETWORK'?'端末登録の応答を受信できませんでした（'+(r.kind==='TIMEOUT'?'タイムアウト':'通信失敗')+'）。コードは再送しません。Stock管理者に未確認端末の解除と新しいQRの発行を依頼してください。':r.kind!=='OK'?'端末登録できません：'+sdCommErr(r.kind)+'Stock管理者に未確認端末の確認と新しいQRの発行を依頼してください。':j.status==='AUTH_REQUIRED'?'端末登録できません：QRが無効です（期限切れ・使用済み・再発行済み）。Stock管理者に新しいQRを発行してもらってください。':j.status==='ERROR'?'端末登録できません：Stock側でエラーが発生しました（利用上限・混雑を含む）。Stock管理者に確認してください。':'端末登録できません：'+sdCommErr('BAD'),true);sdRenderCfg();stockUI();return;}
+ /* 旧登録（メモリ・端末内）を置き換える。旧tokenはストックモードのため失効を要求（成否は確認しない） */
+ let old=sdAuth?{token:sdAuth.token,ep:sdAuth.ep}:null;if(!old){try{const o=await dGet();if(o&&typeof o.token==='string'&&SD_TOK.test(o.token)&&validStockUrl(o.url))old={token:o.token,ep:o.ep==='mock:'?'mock:':o.url};}catch(e){}}
+ if(pg!==sdPairGen||settings.mode!=='stock'){if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ if(old)sdGone.add(old.token); /* 置き換えた旧tokenは再採用しない */
+ sdEndAuth();if(old&&old.token!==j.token&&(old.ep==='mock:'||validStockUrl(old.ep)))sdRpc(old.ep,{schemaVersion:SD_SV,action:'logout',token:old.token});
+ if(!stockCfg||stockCfg.url!==c.url)stockCfg={url:c.url,group:c.group,allowGtin:false};else stockCfg.group=c.group;const cfgSaved=saveStockCfg();
+ const now=Date.now(),rec={v:1,origin:location.origin,ep,url:c.url,token:j.token,deviceId:j.deviceId,store:cleanStore(j.store),group:c.group,expiresAt:Math.min(j.expiresAt,now+SD_MAX_AGE),pairedAt:now};
+ /* 読み取りエンジン（同一オリジン配信・完全性確認済み）以外の外部コードを実行していない場合のみ永続保存する */
+ let persisted=false,delOk=true;if(zxOk&&cfgSaved){try{await dPut(rec);persisted=true;}catch(e){}}
+ /* 保存しない・できない場合は、置き換えた旧登録と自分が保存しかけた登録だけを削除し読み戻して確認する（失敗時は警告）。
+    他タブが保存した正常な登録は削除しない（token一致時のみ削除）。削除前・各削除後に処理世代と現在のモードを確認する（確認と削除はdDel内の同一トランザクション） */
+ if(!persisted){for(const t of [old&&old.token,rec.token]){if(pg!==sdPairGen||settings.mode!=='stock')break;if(!t)continue;try{await dDel(t);}catch(e){delOk=false;}}sdBcPost();}
+ if(pg!==sdPairGen||settings.mode!=='stock'){sdForget(rec.token);if(settings.mode==='stock')sdRpc(ep,{schemaVersion:SD_SV,action:'logout',token:j.token});return;}
+ sdPairBusy=false;sdBcPost();sdSyncGen++;sdRegInfo={store:rec.store,expiresAt:rec.expiresAt};sdSetAuth({token:rec.token,expiresAt:rec.expiresAt,deviceId:rec.deviceId,store:rec.store,ep,url:rec.url,persisted,pairedAt:rec.pairedAt});
+ sdAuthMsg(persisted?'端末を登録しました。ID・パスワードなしで照会できます（サーバーでの確認は最初の照会時）。':'端末を登録しましたが、この端末に保存できませんでした'+(zxOk?'':'（読み取りエンジンの完全性を確認できないため保存していません）')+'。このページを開いている間のみ有効で、再読み込み後は新しいQRで再登録が必要です。'+(delOk?'':SD_DEL_WARN),!persisted);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);}
+
 /* 照会 */
 function sdClearView(){sdGen++;sdPending=null;sdView=null;$('sd').hidden=true;$('sdState').textContent='—';$('sdSec').hidden=true;$('sdDetail').replaceChildren();document.querySelector('.result').classList.remove('sdon');}
 function sdBox(st,cls,name,stores,sub){$('sd').hidden=false;document.querySelector('.result').classList.add('sdon');$('sdMockTag').hidden=!SD_MOCK;const c=$('sdState');c.textContent=st;c.className='chip'+(cls?' '+cls:'');$('sdName').textContent=name||'';
  const ul=$('sdStores');ul.replaceChildren();for(const [t,k] of stores||[]){const li=document.createElement('li');li.textContent=t;if(k)li.className=k;ul.appendChild(li);}ul.hidden=!(stores&&stores.length);$('sdSub').textContent=sub||'';$('sdSub').hidden=!sub;}
 function sdOnScan(){sdClearView();if(sdOn()&&usableGTIN(lastGTIN))sdRequest(false);}
 function sdRequest(force){const g=lastGTIN,seq=resultSeq;if(!sdOn()||!usableGTIN(g))return;
- if(!sdAuthed()){sdBox('未ログイン','', 'Stock直接照会にはログインが必要です',null,'設定の「直接照会」でログインしてください。方式A（Stock画面↗）は利用できます。');return;}
+ if(!sdAuthed()){sdBox('未登録','', 'Stock直接照会には端末登録が必要です',null,'設定の「QRで登録・変更」で端末登録QRを読み取ってください。方式A（Stock画面↗）は利用できます。');return;}
  if(sdBusy){sdPending={g,seq};sdBox('照会待ち','',g,null,'前の照会の完了を待っています。');return;}
  if(!force&&sdLast&&sdLast.g===g&&sdLast.sid===sdAuth.sid&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）');return;}
  sdRun(g,seq);}
 function sdBtn(){$('sdGo').disabled=!usableGTIN(lastGTIN)||sdBusy;}
 async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBtn();sdBox('照会中','',g,null,'Stockに照会しています…');let r;
- try{r=await sdRpc(a.ep,{schemaVersion:1,action:'lookup',gtin:g,token:a.token});}catch(e){r={kind:'NETWORK'};}finally{sdBusy=false;sdBtn();}
+ try{r=await sdRpc(a.ep,{schemaVersion:SD_SV,action:'lookup',gtin:g,token:a.token});}catch(e){r={kind:'NETWORK'};}finally{sdBusy=false;sdBtn();}
  /* 応答反映前に認証期限を再確認（期限切れなら在庫を表示せず端末側で失効） */
  if(sdAuth===a&&!sdAuthed()){sdBtn();return;}
  const cur=gen===sdGen&&seq===resultSeq&&lastGTIN===g&&sdAuth===a&&sdOn();
- if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('ログインが失効しました（AUTH_REQUIRED）。再ログインしてください。');
+ if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('この端末の照会権限が無効になりました（AUTH_REQUIRED：失効・解除・期限切れ）。端末内の登録情報を削除しました。Stock管理者に新しい端末登録QRを発行してもらってください。');
   else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):sdIn(SD_MSG,r.j.status)?{status:r.j.status}:{err:sdCommErr('BAD')};
-   if(!res.err)sdLast={g,sid:a.sid,t:Date.now(),res};sdShow(res,g,'');}}
+   if(!res.err){sdLast={g,sid:a.sid,t:Date.now(),res};if(res.status!=='ERROR'&&!a.verified){a.verified=true;sdRenderCfg();}}sdShow(res,g,'');}}
  const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);sdBtn();}
 const sdS=(v,n)=>v===null||v===undefined?null:typeof v==='string'&&v.length<=n?v:undefined,sdObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sdObj(j.supply)||!Array.isArray(j.inventory.stores)||j.inventory.stores.length>500)return null;const P=j.product,I=j.inventory,U=j.supply;
@@ -338,40 +413,50 @@ function sdShow(res,g,note){sdView=res;const det=$('sdDetail');det.replaceChildr
  if(res.stores.length)det.appendChild(sl);P('異なる単位の数量は合算していません。数量未設定・未登録・未確認は0として扱いません。');
  P('供給状況（登録済み情報・市場在庫ではありません）：'+SD_SUP[res.sup.state]+(res.sup.asOf?'／'+res.sup.asOf:'')+(res.sup.source?'／出典 '+res.sup.source:'')+(res.sup.refErr?'／参照エラー '+res.sup.refErr:''));
  for(const l of res.links){const b=document.createElement('button');b.textContent=l.label+'↗';b.onclick=()=>{try{const u=new URL(l.url);if(u.protocol==='https:'&&SD_LINK_HOSTS.includes(u.hostname))window.open(u.href,'_blank','noopener,noreferrer');}catch(e){}};det.appendChild(b);}}
-/* モック（?stockmock=1 のときのみ。通信しない。全て架空データ） */
-const SD_MK={tok:new Map()},SD_MK_A='04900000000009',SD_MK_B='04900000000016',SD_MK_AMB='04900000000023',SD_MK_SLOW='04900000000030',SD_MK_REVOKE='04900000000047';
-async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_SLOW?2500:200));const R=j=>({kind:'OK',j:Object.assign({schemaVersion:1},j)}),keys=Object.keys(b).sort().join();
- if(b.schemaVersion!==1)return R({status:'ERROR'});
- if(b.action==='login'){if(keys!=='action,id,password,schemaVersion')return R({status:'ERROR'});if(b.id!=='mock'||b.password!=='mock')return R({status:'AUTH_REQUIRED'});const a=new Uint8Array(32);crypto.getRandomValues(a);const token=[...a].map(x=>x.toString(16).padStart(2,'0')).join(''),expiresAt=Date.now()+15*60*1000;SD_MK.tok.set(token,expiresAt);return R({status:'OK',token,expiresAt});}
- if(b.action==='logout'){if(keys!=='action,schemaVersion,token')return R({status:'ERROR'});SD_MK.tok.delete(b.token);return R({status:'OK'});}
- if(b.action!=='lookup'||keys!=='action,gtin,schemaVersion,token')return R({status:'ERROR'});const exp=SD_MK.tok.get(b.token);if(!exp||exp<Date.now())return R({status:'AUTH_REQUIRED'});
- if(typeof b.gtin!=='string'||!validGTIN(b.gtin))return R({status:'INVALID_GTIN'});if(b.gtin===SD_MK_REVOKE){SD_MK.tok.delete(b.token);return R({status:'AUTH_REQUIRED'});}if(b.gtin===SD_MK_AMB)return R({status:'AMBIGUOUS'});
+/* モック（?stockmock=1 のときのみ。通信しない。全て架空データ。モックのtokenは失効一覧以外を受け付ける） */
+const SD_MK={gone:new Set(),used:new Set()},SD_MK_A='04900000000009',SD_MK_B='04900000000016',SD_MK_AMB='04900000000023',SD_MK_SLOW='04900000000030',SD_MK_REVOKE='04900000000047',SD_MK_EXPIRED='e'.repeat(64);
+const sdHex=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');};
+async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_SLOW?2500:200));const R=j=>({kind:'OK',j:Object.assign({schemaVersion:SD_SV},j)}),keys=Object.keys(b).sort().join();
+ if(b.schemaVersion!==SD_SV||JSON.stringify(b).length>1024)return R({status:'ERROR'});
+ if(b.action==='pair'){if(keys!=='action,code,schemaVersion'||typeof b.code!=='string'||!SD_TOK.test(b.code))return R({status:'ERROR'});if(b.code===SD_MK_EXPIRED||SD_MK.used.has(b.code))return R({status:'AUTH_REQUIRED'});SD_MK.used.add(b.code);return R({status:'OK',token:sdHex(32),expiresAt:Date.now()+SD_MAX_AGE,deviceId:sdHex(12),store:'架空A薬局（モック）'});}
+ if(b.action==='logout'){if(keys!=='action,schemaVersion,token')return R({status:'ERROR'});SD_MK.gone.add(b.token);return R({status:'OK'});}
+ if(b.action!=='lookup'||keys!=='action,gtin,schemaVersion,token')return R({status:'ERROR'});if(typeof b.token!=='string'||!SD_TOK.test(b.token)||SD_MK.gone.has(b.token))return R({status:'AUTH_REQUIRED'});
+ if(typeof b.gtin!=='string'||!validGTIN(b.gtin))return R({status:'INVALID_GTIN'});if(b.gtin===SD_MK_REVOKE){SD_MK.gone.add(b.token);return R({status:'AUTH_REQUIRED'});}if(b.gtin===SD_MK_AMB)return R({status:'AMBIGUOUS'});
  const st=(name,state,quantity,unit,asOf,stale)=>({name,state,quantity,unit,asOf,stale});
  if(b.gtin===SD_MK_A||b.gtin===SD_MK_SLOW)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空製品錠10mg（モック）',maker:'架空製薬',spec:'10mg 1錠',yj:null,pack:'PTP 10錠×10',packQty:100},inventory:{stores:[st('A薬局（架空）','REPORTED_ZERO',0,'錠','2026-12-04',false),st('B薬局（架空）','REPORTED_POSITIVE',120,'錠','2026-12-04',false),st('C薬局（架空）','NO_RECORD',null,null,null,false)],adoptionCoverage:null,storeCount:3},supply:{state:'UNKNOWN',asOf:null,source:null,referenceError:null},links:[]});
  if(b.gtin===SD_MK_B)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空注射液5mL（モック）',maker:'架空薬品',spec:'5mL 1管',yj:null,pack:'10管',packQty:10},inventory:{stores:[st('D薬局（架空）','REPORTED_POSITIVE',3,'箱','2026-11-01',true),st('E薬局（架空）','REPORTED_POSITIVE',7,'管','2026-12-04',false),st('F薬局（架空）','REPORTED_NEGATIVE',-2,'管','2026-12-04',false),st('G薬局（架空）','UNVERIFIED',null,null,null,false),st('H薬局（架空）','REPORTED_POSITIVE',1,'箱','2026-12-04',false)],adoptionCoverage:null,storeCount:5},supply:{state:'limited',asOf:'2026-12-01',source:'登録済み情報（架空）',referenceError:null},links:[]});
  return R({status:'NOT_FOUND'});}
-/* バックグラウンド復帰・bfcache復帰・前面化時に認証期限を確認（タイマー遅延に依存しない。延命通信はしない） */
-const sdWake=()=>{if(document.visibilityState==='visible'&&sdAuth)sdAuthed();};document.addEventListener('visibilitychange',sdWake);addEventListener('pageshow',sdWake);addEventListener('focus',sdWake);
-$('sdGo').onclick=()=>{if(!sdBusy)sdRequest(true);};$('sdLogin').onclick=sdLogin;$('sdLogout').onclick=()=>sdLogout();$('sdPw').addEventListener('keydown',e=>{if(e.key==='Enter')sdLogin();});
-$('sdEnable').onchange=()=>{if(SD_MOCK||!stockCfg){sdRenderCfg();return;}if($('sdEnable').checked){if(!window.confirm('登録済みの接続先を直接照会（方式B）に使用します。\n承認済みのAPI接続先である場合のみ「OK」を押してください。\n\n接続先：'+stockCfg.url)){$('sdEnable').checked=false;return;}stockCfg.direct=true;}else{delete stockCfg.direct;}saveStockCfg();stockUI();};
+
+/* 復帰（visibilitychange）・bfcache復帰（pageshow）・前面化（focus）・別タブ通知・接続設定の変更時に、期限と端末内の登録情報を確認（延長・通信なし） */
+const sdWake=()=>{if(document.visibilityState!=='visible')return;if(sdAuth)sdAuthed();sdSync();};document.addEventListener('visibilitychange',sdWake);addEventListener('pageshow',sdWake);addEventListener('focus',sdWake);
+try{sdBC=new BroadcastChannel('mizarScan.device');sdBC.onmessage=()=>sdSync();}catch(e){sdBC=null;}
+addEventListener('storage',e=>{if(e.key===STOCK_KEY||e.key===null){const before=stockCfg?stockCfg.url:null;loadStockCfg();if((stockCfg?stockCfg.url:null)!==before)sdCancelPair('他のタブで接続設定が変更・解除されたため、端末登録を中止しました（発行された権限は使用しません）。');stockUI();sdSync();}});
+$('sdGo').onclick=()=>{if(!sdBusy)sdRequest(true);};
+$('sdLogout').onclick=async()=>{if(sdPairBusy)return;let a=sdAuth;if(!a){try{const r=await dGet();if(r&&typeof r.token==='string')a={token:r.token,ep:r.ep==='mock:'?'mock:':r.url};}catch(e){}}if(!a){sdRegInfo=null;sdRenderCfg();return;}
+ if(!window.confirm('この端末の登録を解除しますか？\n再登録には、Stock管理者が発行する新しい端末登録QRが必要です。'))return;sdGone.add(a.token);sdSyncGen++;sdUnregister(a,'この端末の登録を解除しました',true);};
 /* 接続設定QR専用の読み取り（医薬品の読み取り結果とは分離。読み取っただけでは登録・接続・遷移しない） */
 const cfgVideo=$('cfgVideo');let cfgStream=null,cfgEpoch=0,cfgPending=null;
 function cfgStopCam(){cfgEpoch++;if(cfgStream)cfgStream.getTracks().forEach(t=>t.stop());cfgStream=null;cfgVideo.srcObject=null;$('cfgView').classList.remove('live');}
-function cfgAbort(){cfgStopCam();cfgPending=null;$('cfgConfirm').hidden=true;$('cfgOk').hidden=true;}
+function cfgAbort(){cfgStopCam();if(cfgPending)cfgPending.code=null;cfgPending=null;$('cfgConfirm').hidden=true;$('cfgOk').hidden=true;}
 function cfgSet(s,bad){const e=$('cfgStatus');e.textContent=s;e.classList.toggle('err',!!bad);}
-function cfgShowConfirm(c){cfgPending=c;$('cfgPh').textContent='読み取り済み';$('cfgNewGroup').textContent=c.group||'（名称なし）';$('cfgNewUrl').textContent=c.url;$('cfgConfirm').hidden=false;$('cfgOk').hidden=false;$('cfgFileLabel').hidden=true;}
+function cfgShowConfirm(c){cfgPending=c;const v2=c.v===2;$('cfgPh').textContent='読み取り済み';$('cfgQ').textContent=v2?'この端末を次の接続先の照会端末として登録しますか？':'次の接続先を登録しますか？';$('cfgNewGroup').textContent=c.group||'（名称なし）';$('cfgNewUrl').textContent=c.url;
+ $('cfgPairNote').textContent=v2?'「端末を登録する」を押すと、端末登録コードをStockへ1回だけ送信し、照会専用の権限（最大30日・試験期限以内）をこのブラウザ内に保存します。承認済みの端末でのみ登録してください（共有端末では登録しないでください）。'+(stockCfg&&stockCfg.url!==c.url?'接続先が変更され、現在の登録は解除されます。':''):'';$('cfgPairNote').hidden=!v2;$('cfgOk').textContent=v2?'端末を登録する':'登録する';$('cfgConfirm').hidden=false;$('cfgOk').hidden=false;$('cfgFileLabel').hidden=true;$('cfgMock').hidden=true;}
 function cfgHandle(results,id,src){if(id!==cfgEpoch)return 'none';const r=results&&results[0];if(!r)return 'none';const cam=src==='camera';
  if(!/qr/i.test(String(r.format||''))){if(cam){cfgSet('QRコード以外のバーコードは無視しています。接続設定QRを枠内に写してください。',false);return 'skip';}cfgSet('QRコードではありません。mizarStock接続設定QRを読み取ってください。',true);return 'done';}
- const p=parseStockQR(String(r.text??''));if(p.error){cfgSet('登録できません：'+p.error+'。正しい接続設定QRを写すか「画像から読む」を使ってください。',true);return cam?'skip':'done';}
+ const p=parseStockQR(String(r.text??''));if(!p.error&&p.cfg.v===2&&settings.mode!=='stock')p.error='端末登録はストックモードでのみ行えます。設定でストックモードを選んでから読み取ってください';if(p.error){cfgSet('登録できません：'+p.error+'。正しい接続設定QRを写すか「画像から読む」を使ってください。',true);return cam?'skip':'done';}
  cfgStopCam();cfgSet('読み取りました。内容を確認して「登録する」を押してください。',false);cfgShowConfirm(p.cfg);return 'done';}
 /* 設定QR画面が表示中・前面・未確定のときだけカメラを（同じ操作の流れの中で即時に）再開する。遅延タイマーによる再起動は行わない */
 function cfgCanUseCam(){return !$('cfgSheet').hidden&&!document.hidden&&!cfgPending;}
 async function cfgLoop(id){if(id!==cfgEpoch||!cfgStream)return;try{if(cfgVideo.readyState>=2&&cfgVideo.videoWidth){const res=await decode(frame(cfgVideo,cfgVideo.videoWidth,cfgVideo.videoHeight,false));if(id!==cfgEpoch)return;const h=res.length?cfgHandle(res,id,'camera'):'none';if(h==='done')return;if(h==='skip'){if(id===cfgEpoch&&cfgStream)setTimeout(()=>cfgLoop(id),1200);return;}}}catch(e){if(id===cfgEpoch){cfgStopCam();cfgSet('読み取りエラー：'+e.message,true);}return;}if(id===cfgEpoch&&cfgStream)setTimeout(()=>cfgLoop(id),200);}
 async function cfgStartCam(keepMsg){cfgStopCam();if(!cfgCanUseCam())return;const id=cfgEpoch;$('cfgPh').textContent='カメラ準備中…';if(!keepMsg)cfgSet('カメラを起動中…',false);try{if(!navigator.mediaDevices?.getUserMedia)throw Error('カメラを利用できません。「画像から読む」を使ってください。');const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});if(id!==cfgEpoch){s.getTracks().forEach(t=>t.stop());return;}cfgStream=s;cfgVideo.srcObject=s;$('cfgView').classList.add('live');await deadline(cfgVideo.play(),10000,'カメラ映像の再生に失敗しました。');if(id!==cfgEpoch)return;await init();if(id!==cfgEpoch)return;if(!keepMsg)cfgSet('接続設定QRを枠内に写してください。',false);cfgLoop(id);}catch(e){if(id===cfgEpoch){cfgStopCam();cfgSet('カメラを起動できません：'+(e.name==='NotAllowedError'?'カメラ許可を確認してください。':e.message)+' 「画像から読む」も利用できます。',true);}}}
-function cfgOpen(){if(busy)return;stop();$('settings').hidden=true;cfgAbort();$('cfgConfirm').hidden=true;$('cfgOk').hidden=true;$('cfgFileLabel').hidden=false;openSheet('cfgSheet');cfgStartCam(false);}
+function cfgOpen(){if(busy)return;stop();$('settings').hidden=true;cfgAbort();$('cfgConfirm').hidden=true;$('cfgOk').hidden=true;$('cfgFileLabel').hidden=false;$('cfgMock').hidden=!SD_MOCK;openSheet('cfgSheet');cfgStartCam(false);}
 $('cfgScan').onclick=cfgOpen;
 $('cfgCancel').onclick=()=>{cfgAbort();$('cfgSheet').hidden=true;cfgMsg('キャンセルしました。接続設定は変更していません。',false);openSheet('settings');};
-$('cfgOk').onclick=()=>{const c=cfgPending;if(!c||!validStockUrl(c.url)){cfgSet('登録できません。読み直してください。',true);return;}stockCfg={url:c.url,group:c.group,allowGtin:false};cfgAbort();$('cfgSheet').hidden=true;saveStockCfg();stockUI();openSheet('settings');};
+$('cfgOk').onclick=()=>{const c=cfgPending;if(!c||!validStockUrl(c.url)){cfgSet('登録できません。読み直してください。',true);return;}
+ if(c.v===2){cfgPending=null;cfgAbort();$('cfgSheet').hidden=true;openSheet('settings');sdPair(c);return;}
+ sdCancelPair('接続設定が変更されたため、端末登録を中止しました。');stockCfg={url:c.url,group:c.group,allowGtin:false};cfgAbort();$('cfgSheet').hidden=true;saveStockCfg();stockUI();sdSync();openSheet('settings');};
+/* モック専用：架空の端末登録QR（v2）を読み取った場合と同じ確認画面を表示する */
+$('cfgMock').onclick=()=>{if(!SD_MOCK)return;cfgStopCam();const p=parseStockQR(JSON.stringify({type:'mizarStock',schemaVersion:2,url:'https://script.google.com/macros/s/TEST_ONLY_01234567890123456789/exec',group:'架空環境（モック）',code:sdHex(32),expiresAt:Date.now()+300000}));if(p.error){cfgSet(p.error,true);return;}if(settings.mode!=='stock'){cfgSet('端末登録はストックモードでのみ行えます。',true);return;}cfgSet('架空の端末登録QRを読み取りました（モック）。',false);cfgShowConfirm(p.cfg);};
 $('cfgFile').onchange=async()=>{const input=$('cfgFile'),f=input.files?.[0];input.value='';if(!f)return;cfgStopCam();const id=cfgEpoch;const url=URL.createObjectURL(f);try{cfgSet('画像を読み取り中…',false);const img=new Image();img.src=url;await img.decode();const res=await decode(frame(img,img.naturalWidth,img.naturalHeight,false));if(id!==cfgEpoch||$('cfgSheet').hidden)return;if(cfgHandle(res,id,'file')==='none')cfgSet('QRコードを認識できません。QR全体を大きく写した画像を選んでください。',true);if(id===cfgEpoch&&cfgCanUseCam())cfgStartCam(true);}catch(e){if(id===cfgEpoch){cfgSet('画像処理エラー：'+e.message,true);if(cfgCanUseCam())cfgStartCam(true);}}finally{URL.revokeObjectURL(url);}};
 /* 医薬品マスター：利用者が取り込んだCSVを端末内（IndexedDB）に保持し、読み取ったGTINで照合する（外部通信なし）。
    列は見出し名で特定し、列位置を推測しない。GTINとYJ/HOTコードの相互変換・推測はしない。同一GTINに異なる医薬品がある場合は自動確定しない。
@@ -496,7 +581,7 @@ $('openSettings').onclick=()=>openSheet('settings');$('openInfo').onclick=$('ope
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=closeSheets;
 for(const s of document.querySelectorAll('.sheet'))s.addEventListener('click',e=>{if(e.target===s)closeSheets();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets();});
-for(const r of document.querySelectorAll('input[name=mode]'))r.onchange=()=>{if(r.checked&&Object.prototype.hasOwnProperty.call(MODES,r.value)){settings.mode=r.value;applySettings();saveSettings();stockUI();}};
+for(const r of document.querySelectorAll('input[name=mode]'))r.onchange=()=>{if(r.checked&&Object.prototype.hasOwnProperty.call(MODES,r.value)){settings.mode=r.value;applySettings();saveSettings();stockUI();if(settings.mode==='stock')sdSync();}};
 $('sound').onchange=()=>{settings.sound=$('sound').checked;if(settings.sound)unlockAudio();saveSettings();};
 $('testSound').onclick=()=>{unlockAudio();if(!settings.sound){status('成功音はOFFです。');return;}setTimeout(beep,60);};
 /* 外部検索：ユーザー操作時のみ。その時点の検証済みGTINだけを使う */
@@ -507,7 +592,7 @@ $('start').onclick=async()=>{if(busy)return;stop();clearResult();let id=epoch;$(
 $('stop').onclick=()=>{stop();status('停止しました。')};$('torch').onclick=async()=>{try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:!light}]});light=!light;$('torch').textContent=light?'ライトOFF':'ライト';}catch(e){status('ライトを操作できません。');}};
 async function photo(input){let f=input.files?.[0];input.value='';if(!f||busy)return;stop();clearResult();const seq=resultSeq;busy=true;$('start').disabled=true;let url=URL.createObjectURL(f);try{status('画像を読み取り中…');let img=new Image();img.src=url;await img.decode();let res=await decode(frame(img,img.naturalWidth,img.naturalHeight,false));if(!res.length&&Math.max(img.naturalWidth,img.naturalHeight)>1920){let w=img.naturalWidth,h=img.naturalHeight;canvas.width=Math.min(1600,w);canvas.height=Math.min(1600,h);ctx.drawImage(img,Math.floor((w-canvas.width)/2),Math.floor((h-canvas.height)/2),canvas.width,canvas.height,0,0,canvas.width,canvas.height);res=await decode(ctx.getImageData(0,0,canvas.width,canvas.height));}if(seq!==resultSeq)return;if(res.length)show(res[0]);else status('認識できません。反射を避け、バーコードを大きく撮影してください。');}catch(e){if(seq===resultSeq)status('画像処理エラー：'+e.message);}finally{URL.revokeObjectURL(url);busy=false;$('start').disabled=false;}};
 for(let id of ['capture','file'])$(id).onchange=()=>photo($(id));$('copy').onclick=async()=>{if(!usableGTIN(lastGTIN))return;try{await navigator.clipboard.writeText(lastGTIN);status('GTINをコピーしました。');}catch(e){status('コピーできません。GTINを長押しして選択してください。');}};window.addEventListener('pagehide',()=>{stop();cfgStopCam();});document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cfgStopCam();}else if(cfgCanUseCam())cfgStartCam(false);});$('diagnostic').textContent='動作環境：JavaScript有効 / '+(window.isSecureContext?'安全なコンテキスト':'安全なコンテキストではありません')+' / '+(navigator.mediaDevices?.getUserMedia?'カメラAPIあり':'カメラAPIなし')+' / '+(window.top===window.self?'独立ページ':'埋め込みページ');
-if(!loadSettings())$('saveState').textContent='保存済み設定を読み込めません。初期設定（スタンドアロン・成功音ON）で動作します。';applySettings();setSearch(false);loadStockCfg();stockUI();
+if(!loadSettings())$('saveState').textContent='保存済み設定を読み込めません。初期設定（スタンドアロン・成功音ON）で動作します。';applySettings();setSearch(false);loadStockCfg();stockUI();sdSync();
 medReset();mRender();mLoadMeta().then(()=>{mRender();if(!lastGTIN)medReset();},e=>{mDbFail=(e&&e.message)||'不明';mRender();});
 status(navigator.mediaDevices?.getUserMedia?'「スキャン開始」を押してください。':'ライブカメラは利用できません。HTTPSの独立ページをSafariで開くか、写真読み取りを試してください。'+(window.isSecureContext?'':'（安全なコンテキストではありません）'));
 </script></body></html>
