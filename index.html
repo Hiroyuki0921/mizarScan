@@ -227,7 +227,10 @@ function cfgMsg(s,bad){const e=$('cfgState');e.textContent=s;e.classList.toggle(
 function cfgRender(){const c=stockCfg;$('cfgGroup').textContent=c?(c.group||'（名称なし）'):'未登録';$('cfgUrl').textContent='接続先：'+(c?c.url:'未登録');$('cfgClear').disabled=!c;$('cfgAllowGtin').checked=!!(c&&c.allowGtin);$('cfgAllowGtin').disabled=!c;}
 function stockLinkURL(c,g){if(!c||!validStockUrl(c.url)||!usableGTIN(g))return '';return c.url+'?view=scan'+(c.allowGtin===true?'&gtin='+g:'');}
 function stockUI(){cfgRender();$('stockRow').dataset.conn=stockCfg?'registered':'unregistered'; /* 認証切れ等はStock側で判定（方式Aでは検知しない） */
-if(sdAuth&&sdAuth.ep!==sdEndpoint()){const a=sdAuth;sdAuth=null;clearTimeout(sdTimer);sdClearView();if(settings.mode==='stock'&&a.ep)sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});sdAuthMsg('接続先が変更されたためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);}
+if(sdLoginBusy&&(settings.mode!=='stock'||sdLoginEp!==sdEndpoint()))sdCancelLogin('接続先またはモードが変更されたため、ログインを中止しました。');
+if(sdAuth&&settings.mode!=='stock'){sdEndAuth();sdAuthMsg('ストックモードを終了したためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);} /* スタンドアロンは外部通信しないため失効要求は送らない */
+else if(sdAuth&&sdAuth.ep!==sdEndpoint()){const a=sdAuth;sdEndAuth();if(a.ep)sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});sdAuthMsg('接続先が変更または直接照会が無効化されたためログアウトしました（端末側は消去済み・サーバー失効未確認）。',true);}
+if(!sdAuth)sdLast=null;
 sdRenderCfg();const on=settings.mode==='stock';$('stockRow').hidden=!on;const dOn=on&&!!sdEndpoint();$('sdGo').hidden=!dOn;$('stockGo').textContent=dOn?'Stock画面↗':'mizarStockで在庫照会↗';if(!on){sdClearView();return;}const g=usableGTIN(lastGTIN);$('stockGo').disabled=!g;$('sdGo').disabled=!g||sdBusy;
  $('stockMsg').textContent=dOn?(sdAuth?'直接照会：ログイン中'+(SD_MOCK?'【モック・架空データ】':'')+'。読み取ると自動で照会します。':'直接照会：未ログイン（設定でログイン）。Stock画面↗は利用できます。'+(SD_MOCK?'【モック】':'')):!stockCfg?'未接続：設定の「mizarStock接続設定」で接続設定QRを登録してください。':!g?'有効なGTINを読み取ると照会できます（'+(stockCfg.group||'登録済み環境')+'）。':stockCfg.allowGtin?'照会画面をGTIN付きで開きます。結果はmizarStock側で確認してください。':'GTINをコピーして照会画面を開きます（GTIN送信は未許可）。';}
 $('stockGo').onclick=()=>{const g=lastGTIN;if(settings.mode!=='stock'||!usableGTIN(g)){stockUI();return;}
@@ -245,10 +248,16 @@ $('cfgClear').onclick=()=>{if(!stockCfg)return;if(!window.confirm('mizarStockの
 const SD_MOCK=/(?:^|[?&])stockmock=1(?:&|$)/.test(location.search),SD_TIMEOUT=20000,SD_DUP_MS=10000;
 const SD_ST={REPORTED_POSITIVE:1,REPORTED_ZERO:1,REPORTED_NEGATIVE:1,NO_RECORD:1,UNVERIFIED:1},SD_SUP={normal:'通常出荷',limited:'限定出荷',stopped:'供給停止',UNKNOWN:'不明'};
 const SD_MSG={NOT_FOUND:['Stock未登録','warn','このGTINはStockに登録されていません。'],UNVERIFIED:['Stock未確認','warn','Stockで商品を確認できません（確定しません）。'],AMBIGUOUS:['Stock複数候補','warn','Stockで複数の候補があります（確定しません）。'],INVALID_GTIN:['GTIN不正','bad','StockがGTINを不正と判定しました。'],ERROR:['Stockエラー','bad','Stock側でエラーが発生しました。時間をおいて再照会してください。']};
-let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdLoginBusy=false,sdView=null;
+let sdAuth=null,sdGen=0,sdBusy=false,sdPending=null,sdLast=null,sdTimer=null,sdLoginBusy=false,sdView=null,sdLoginGen=0,sdLoginEp='',sdSid=0;
+/* リンク：連携契約で確認できた固定検索先のホストのみ表示する。契約v1では未確定のため空（リンクは表示しない）。 */
+const SD_LINK_HOSTS=[];
 function sdEndpoint(){return SD_MOCK?'mock:':(stockCfg&&stockCfg.direct===true&&validStockUrl(stockCfg.url)?stockCfg.url:'');}
 function sdOn(){return settings.mode==='stock'&&!!sdEndpoint();}
-function sdAuthed(){if(sdAuth&&(Date.now()>=sdAuth.expiresAt||sdAuth.ep!==sdEndpoint()))sdDrop('ログインの有効期限が切れました。再ログインしてください。');return !!sdAuth;}
+function sdAuthed(){if(sdAuth&&(Date.now()>=sdAuth.expiresAt||sdAuth.ep!==sdEndpoint()||settings.mode!=='stock'))sdDrop('ログインの有効期限が切れました。再ログインしてください（端末側は消去済み）。');return !!sdAuth;}
+/* 認証の端末側消去（期限タイマー・照会キャッシュ・待機照会・在庫表示も消す） */
+function sdEndAuth(){sdAuth=null;sdLast=null;sdPending=null;clearTimeout(sdTimer);sdTimer=null;sdClearView();}
+/* 実行中のログインを無効化（遅延応答で認証を復活させない） */
+function sdCancelLogin(msg){if(!sdLoginBusy)return;sdLoginGen++;sdLoginBusy=false;sdLoginEp='';sdAuthMsg(msg,true);}
 async function sdRpc(ep,body){if(ep==='mock:')return sdMockRpc(body);if(!validStockUrl(ep))return {kind:'CONFIG'};const ac=new AbortController(),t=setTimeout(()=>ac.abort(),SD_TIMEOUT);
  try{const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),mode:'cors',credentials:'omit',redirect:'follow',cache:'no-store',referrerPolicy:'no-referrer',signal:ac.signal});
   const text=await res.text();if(text.length>500000)return {kind:'BAD'};let j;try{j=JSON.parse(text);}catch(e){return {kind:'BAD'};}
@@ -262,16 +271,18 @@ function sdRenderCfg(){const ep=sdEndpoint(),stock=settings.mode==='stock';$('sd
  if(sdLoginBusy)return;const cur=$('sdAuthState').textContent,sticky=cur&&!cur.startsWith('直接照会：');if(!ep){if(!sticky)sdAuthMsg('直接照会：未設定（接続設定QRを登録し、上のチェックで直接照会を有効にしてください）',false);}
  else if(a)sdAuthMsg('直接照会：ログイン中（'+sdAuth.id+'／有効期限 '+new Date(sdAuth.expiresAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'）'+(SD_MOCK?'【モック】':''),false);
  else{if(sticky)return;sdAuthMsg(stock?'直接照会：未ログイン':'直接照会：ストックモードでログインできます',false);}}
-function sdSetAuth(a){sdAuth=a;clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth===a)sdDrop('ログインの有効期限が切れました。再ログインしてください。');},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
-function sdDrop(msg){sdAuth=null;clearTimeout(sdTimer);sdClearView();sdAuthMsg(msg,true);sdRenderCfg();stockUI();}
+function sdSetAuth(a){a.sid=++sdSid;sdAuth=a;sdLast=null;clearTimeout(sdTimer);sdTimer=setTimeout(()=>{if(sdAuth===a)sdDrop('ログインの有効期限が切れました。再ログインしてください。');},Math.max(0,Math.min(a.expiresAt-Date.now(),2147483000)));}
+function sdDrop(msg){sdEndAuth();sdAuthMsg(msg,true);sdRenderCfg();stockUI();}
 async function sdLogin(){const ep=sdEndpoint();if(sdLoginBusy||!ep||settings.mode!=='stock'||sdAuthed())return;const id=$('sdId').value.trim(),pw=$('sdPw').value;$('sdPw').value='';
  if(!id||id.length>64||!pw||pw.length>128){sdAuthMsg('IDとパスワードを入力してください。',true);return;}
- sdLoginBusy=true;sdRenderCfg();sdAuthMsg('ログイン中…',false);const r=await sdRpc(ep,{schemaVersion:1,action:'login',id,password:pw});sdLoginBusy=false;
+ const lg=++sdLoginGen;sdLoginBusy=true;sdLoginEp=ep;sdRenderCfg();sdAuthMsg('ログイン中…',false);const r=await sdRpc(ep,{schemaVersion:1,action:'login',id,password:pw});
  const j=r.j,good=r.kind==='OK'&&j.status==='OK'&&typeof j.token==='string'&&/^[0-9a-f]{64}$/.test(j.token)&&Number.isFinite(j.expiresAt)&&j.expiresAt>Date.now();
- if(ep!==sdEndpoint()||settings.mode!=='stock'){if(good&&settings.mode==='stock')sdRpc(ep,{schemaVersion:1,action:'logout',token:j.token});sdAuthMsg('接続先またはモードが変更されたため、ログインを中止しました。',true);sdRenderCfg();return;}
+ /* 中止済み（モード切替・接続先変更等）の遅延応答：認証にせず、ストックモードかつ同じ接続先の場合のみ失効を要求（スタンドアロンでは通信しない） */
+ if(lg!==sdLoginGen||ep!==sdEndpoint()||settings.mode!=='stock'){if(good&&settings.mode==='stock'&&ep===sdEndpoint())sdRpc(ep,{schemaVersion:1,action:'logout',token:j.token});if(lg===sdLoginGen){sdLoginBusy=false;sdLoginEp='';sdAuthMsg('接続先またはモードが変更されたため、ログインを中止しました。',true);}sdRenderCfg();return;}
+ sdLoginBusy=false;sdLoginEp='';
  if(good){sdSetAuth({token:j.token,expiresAt:j.expiresAt,id,ep});sdAuthMsg('',false);sdRenderCfg();stockUI();if(usableGTIN(lastGTIN))sdRequest(false);return;}
  sdAuthMsg(r.kind!=='OK'?'ログインできません：'+sdCommErr(r.kind):j.status==='AUTH_REQUIRED'?'ログインできません：IDまたはパスワードを確認してください。':j.status==='ERROR'?'ログインできません：Stock側でエラーが発生しました。':'ログインできません：'+sdCommErr('BAD'),true);sdRenderCfg();}
-async function sdLogout(reason){const a=sdAuth;if(!a)return;sdAuth=null;clearTimeout(sdTimer);sdClearView();sdRenderCfg();stockUI();
+async function sdLogout(reason){const a=sdAuth;if(!a)return;sdEndAuth();sdRenderCfg();stockUI();
  let ok=false;if(settings.mode==='stock'&&a.ep){sdAuthMsg('ログアウト中…',false);const r=await sdRpc(a.ep,{schemaVersion:1,action:'logout',token:a.token});ok=r.kind==='OK'&&r.j.status==='OK';}
  if(sdAuth)return;sdAuthMsg((reason||'ログアウトしました')+(ok?'（サーバー失効済み）。':'（端末側は消去済み・サーバー失効未確認）。'),!ok);sdRenderCfg();}
 /* 照会 */
@@ -282,26 +293,31 @@ function sdOnScan(){sdClearView();if(sdOn()&&usableGTIN(lastGTIN))sdRequest(fals
 function sdRequest(force){const g=lastGTIN,seq=resultSeq;if(!sdOn()||!usableGTIN(g))return;
  if(!sdAuthed()){sdBox('未ログイン','', 'Stock直接照会にはログインが必要です',null,'設定の「直接照会」でログインしてください。方式A（Stock画面↗）は利用できます。');return;}
  if(sdBusy){sdPending={g,seq};sdBox('照会待ち','',g,null,'前の照会の完了を待っています。');return;}
- if(!force&&sdLast&&sdLast.g===g&&sdLast.token===sdAuth.token&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）');return;}
+ if(!force&&sdLast&&sdLast.g===g&&sdLast.sid===sdAuth.sid&&Date.now()-sdLast.t<SD_DUP_MS){sdShow(sdLast.res,g,'（'+Math.round((Date.now()-sdLast.t)/1000)+'秒前の照会結果・再送信していません）');return;}
  sdRun(g,seq);}
-async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBox('照会中','',g,null,'Stockに照会しています…');let r;
- try{r=await sdRpc(a.ep,{schemaVersion:1,action:'lookup',gtin:g,token:a.token});}finally{sdBusy=false;}
+function sdBtn(){$('sdGo').disabled=!usableGTIN(lastGTIN)||sdBusy;}
+async function sdRun(g,seq){const a=sdAuth,gen=++sdGen;sdBusy=true;sdBtn();sdBox('照会中','',g,null,'Stockに照会しています…');let r;
+ try{r=await sdRpc(a.ep,{schemaVersion:1,action:'lookup',gtin:g,token:a.token});}catch(e){r={kind:'NETWORK'};}finally{sdBusy=false;sdBtn();}
+ /* 応答反映前に認証期限を再確認（期限切れなら在庫を表示せず端末側で失効） */
+ if(sdAuth===a&&!sdAuthed()){sdBtn();return;}
  const cur=gen===sdGen&&seq===resultSeq&&lastGTIN===g&&sdAuth===a&&sdOn();
  if(cur){if(r.kind==='OK'&&r.j.status==='AUTH_REQUIRED')sdDrop('ログインが失効しました（AUTH_REQUIRED）。再ログインしてください。');
   else{const res=r.kind!=='OK'?{err:sdCommErr(r.kind)}:r.j.status==='MATCHED'?(sdValid(r.j,g)||{err:sdCommErr('BAD')}):SD_MSG[r.j.status]?{status:r.j.status}:{err:sdCommErr('BAD')};
-   if(!res.err)sdLast={g,token:a.token,t:Date.now(),res};sdShow(res,g,'');}}
- const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);}
+   if(!res.err)sdLast={g,sid:a.sid,t:Date.now(),res};sdShow(res,g,'');}}
+ const p=sdPending;sdPending=null;if(p&&p.seq===resultSeq&&p.g===lastGTIN&&sdOn())sdRequest(false);sdBtn();}
 const sdS=(v,n)=>v===null||v===undefined?null:typeof v==='string'&&v.length<=n?v:undefined,sdObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function sdValid(j,g){if(j.gtin!==g||!sdObj(j.product)||!sdObj(j.inventory)||!sdObj(j.supply)||!Array.isArray(j.inventory.stores)||j.inventory.stores.length>500)return null;const P=j.product,I=j.inventory,U=j.supply;
  const prod={name:sdS(P.name,200),maker:sdS(P.maker,120),spec:sdS(P.spec,200),yj:sdS(P.yj,20),pack:sdS(P.pack,200),packQty:P.packQty===null||P.packQty===undefined?null:(typeof P.packQty==='number'&&Number.isFinite(P.packQty))||sdS(P.packQty,40)?String(P.packQty):undefined};
  if(!prod.name||Object.values(prod).some(v=>v===undefined))return null;const stores=[];
  for(const s of I.stores){if(!sdObj(s))return null;const o={name:sdS(s.name,80),state:s.state,quantity:s.quantity,unit:sdS(s.unit,20),asOf:sdS(s.asOf,40),stale:s.stale};
-  if(!o.name||!SD_ST[o.state]||!(o.quantity===null||(typeof o.quantity==='number'&&Number.isFinite(o.quantity)))||o.unit===undefined||o.asOf===undefined||typeof o.stale!=='boolean')return null;stores.push(o);}
+  if(!o.name||!SD_ST[o.state]||!(o.quantity===null||(typeof o.quantity==='number'&&Number.isFinite(o.quantity)))||o.unit===undefined||o.asOf===undefined||typeof o.stale!=='boolean')return null;
+  /* 数量と報告状態の整合：POSITIVE>0・ZERO=0・NEGATIVE<0（いずれも数値）、NO_RECORDはnull。UNVERIFIEDは数量を表示しない。矛盾は応答全体を不正として表示しない */
+  const q=o.quantity,okQ=o.state==='REPORTED_POSITIVE'?typeof q==='number'&&q>0:o.state==='REPORTED_ZERO'?q===0:o.state==='REPORTED_NEGATIVE'?typeof q==='number'&&q<0:o.state==='NO_RECORD'?q===null:true;if(!okQ)return null;stores.push(o);}
  const num=v=>v===null||v===undefined?null:typeof v==='number'&&Number.isFinite(v)?v:undefined,cov=I.adoptionCoverage===null||I.adoptionCoverage===undefined?null:typeof I.adoptionCoverage==='number'&&Number.isFinite(I.adoptionCoverage)?String(I.adoptionCoverage):sdS(I.adoptionCoverage,40);
  const sup={state:U.state,asOf:sdS(U.asOf,40),source:sdS(U.source,120),refErr:U.referenceError===null||U.referenceError===undefined||U.referenceError===false?null:U.referenceError===true?'あり':sdS(U.referenceError,120)};
  if(!SD_SUP[sup.state]||sup.asOf===undefined||sup.source===undefined||sup.refErr===undefined||cov===undefined||num(I.storeCount)===undefined)return null;
- /* linksの形は契約で未確定：配列{label,url}またはオブジェクト{名前:URL}のみ採用し、解釈できない・https以外は表示しない（照会結果全体は棄却しない） */
- let links=[];const lk=(label,url)=>{if(links.length>=10||!sdS(label,40)||typeof url!=='string'||url.length>500)return;try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password)links.push({label,url});}catch(e){}};
+ /* linksの形・許可先は契約で未確定：配列{label,url}またはオブジェクト{名前:URL}のうち、https・SD_LINK_HOSTSに一致するものだけ表示（現状は表示なし）。照会結果全体は棄却しない */
+ let links=[];const lk=(label,url)=>{if(links.length>=10||!sdS(label,40)||typeof url!=='string'||url.length>500)return;try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&SD_LINK_HOSTS.includes(u.hostname))links.push({label,url:u.href});}catch(e){}};
  if(Array.isArray(j.links)){for(const l of j.links)if(sdObj(l))lk(l.label,l.url);}else if(sdObj(j.links)){for(const k of Object.keys(j.links))lk(k,j.links[k]);}
  return {status:'MATCHED',prod,stores,cov,storeCount:num(I.storeCount),sup,links};}
 function sdQty(s){if(s.state==='NO_RECORD')return ['未登録','m'];if(s.state==='UNVERIFIED')return ['未確認','m'];if(s.quantity===null)return ['数量未設定','m'];
@@ -319,7 +335,7 @@ function sdShow(res,g,note){sdView=res;const det=$('sdDetail');det.replaceChildr
  const sl=document.createElement('dl');sl.className='mdl mcand';for(const s of res.stores){const [q]=sdQty(s);const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=s.name;dd.textContent=q+(s.asOf?'／報告 '+s.asOf:'')+(s.stale?'／古い報告':'');sl.append(dt,dd);}
  if(res.stores.length)det.appendChild(sl);P('異なる単位の数量は合算していません。数量未設定・未登録・未確認は0として扱いません。');
  P('供給状況（登録済み情報・市場在庫ではありません）：'+SD_SUP[res.sup.state]+(res.sup.asOf?'／'+res.sup.asOf:'')+(res.sup.source?'／出典 '+res.sup.source:'')+(res.sup.refErr?'／参照エラー '+res.sup.refErr:''));
- for(const l of res.links){const b=document.createElement('button');b.textContent=l.label+'↗';b.onclick=()=>{try{const u=new URL(l.url);if(u.protocol==='https:')window.open(u.href,'_blank','noopener,noreferrer');}catch(e){}};det.appendChild(b);}}
+ for(const l of res.links){const b=document.createElement('button');b.textContent=l.label+'↗';b.onclick=()=>{try{const u=new URL(l.url);if(u.protocol==='https:'&&SD_LINK_HOSTS.includes(u.hostname))window.open(u.href,'_blank','noopener,noreferrer');}catch(e){}};det.appendChild(b);}}
 /* モック（?stockmock=1 のときのみ。通信しない。全て架空データ） */
 const SD_MK={tok:new Map()},SD_MK_A='04900000000009',SD_MK_B='04900000000016',SD_MK_AMB='04900000000023',SD_MK_SLOW='04900000000030',SD_MK_REVOKE='04900000000047';
 async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_SLOW?2500:200));const R=j=>({kind:'OK',j:Object.assign({schemaVersion:1},j)}),keys=Object.keys(b).sort().join();
@@ -330,8 +346,10 @@ async function sdMockRpc(b){await new Promise(r=>setTimeout(r,b&&b.gtin===SD_MK_
  if(typeof b.gtin!=='string'||!validGTIN(b.gtin))return R({status:'INVALID_GTIN'});if(b.gtin===SD_MK_REVOKE){SD_MK.tok.delete(b.token);return R({status:'AUTH_REQUIRED'});}if(b.gtin===SD_MK_AMB)return R({status:'AMBIGUOUS'});
  const st=(name,state,quantity,unit,asOf,stale)=>({name,state,quantity,unit,asOf,stale});
  if(b.gtin===SD_MK_A||b.gtin===SD_MK_SLOW)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空製品錠10mg（モック）',maker:'架空製薬',spec:'10mg 1錠',yj:null,pack:'PTP 10錠×10',packQty:100},inventory:{stores:[st('A薬局（架空）','REPORTED_ZERO',0,'錠','2026-12-04',false),st('B薬局（架空）','REPORTED_POSITIVE',120,'錠','2026-12-04',false),st('C薬局（架空）','NO_RECORD',null,null,null,false)],adoptionCoverage:null,storeCount:3},supply:{state:'UNKNOWN',asOf:null,source:null,referenceError:null},links:[]});
- if(b.gtin===SD_MK_B)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空注射液5mL（モック）',maker:'架空薬品',spec:'5mL 1管',yj:null,pack:'10管',packQty:10},inventory:{stores:[st('D薬局（架空）','REPORTED_POSITIVE',3,'箱','2026-11-01',true),st('E薬局（架空）','REPORTED_POSITIVE',7,'管','2026-12-04',false),st('F薬局（架空）','REPORTED_NEGATIVE',-2,'管','2026-12-04',false),st('G薬局（架空）','UNVERIFIED',null,null,null,false),st('H薬局（架空）','REPORTED_POSITIVE',null,'管','2026-12-04',false)],adoptionCoverage:null,storeCount:5},supply:{state:'limited',asOf:'2026-12-01',source:'登録済み情報（架空）',referenceError:null},links:[]});
+ if(b.gtin===SD_MK_B)return R({status:'MATCHED',gtin:b.gtin,product:{name:'架空注射液5mL（モック）',maker:'架空薬品',spec:'5mL 1管',yj:null,pack:'10管',packQty:10},inventory:{stores:[st('D薬局（架空）','REPORTED_POSITIVE',3,'箱','2026-11-01',true),st('E薬局（架空）','REPORTED_POSITIVE',7,'管','2026-12-04',false),st('F薬局（架空）','REPORTED_NEGATIVE',-2,'管','2026-12-04',false),st('G薬局（架空）','UNVERIFIED',null,null,null,false),st('H薬局（架空）','REPORTED_POSITIVE',1,'箱','2026-12-04',false)],adoptionCoverage:null,storeCount:5},supply:{state:'limited',asOf:'2026-12-01',source:'登録済み情報（架空）',referenceError:null},links:[]});
  return R({status:'NOT_FOUND'});}
+/* バックグラウンド復帰・bfcache復帰・前面化時に認証期限を確認（タイマー遅延に依存しない。延命通信はしない） */
+const sdWake=()=>{if(document.visibilityState==='visible'&&sdAuth)sdAuthed();};document.addEventListener('visibilitychange',sdWake);addEventListener('pageshow',sdWake);addEventListener('focus',sdWake);
 $('sdGo').onclick=()=>{if(!sdBusy)sdRequest(true);};$('sdLogin').onclick=sdLogin;$('sdLogout').onclick=()=>sdLogout();$('sdPw').addEventListener('keydown',e=>{if(e.key==='Enter')sdLogin();});
 $('sdEnable').onchange=()=>{if(SD_MOCK||!stockCfg){sdRenderCfg();return;}if($('sdEnable').checked){if(!window.confirm('登録済みの接続先を直接照会（方式B）に使用します。\n承認済みのAPI接続先である場合のみ「OK」を押してください。\n\n接続先：'+stockCfg.url)){$('sdEnable').checked=false;return;}stockCfg.direct=true;}else{delete stockCfg.direct;}saveStockCfg();stockUI();};
 /* 接続設定QR専用の読み取り（医薬品の読み取り結果とは分離。読み取っただけでは登録・接続・遷移しない） */
