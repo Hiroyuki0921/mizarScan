@@ -135,7 +135,7 @@ a{color:#087d79}
 <section><h3>医薬品情報（マスター照合）</h3><div id="medDetail"><p>—</p></div></section>
 <section><h3>読み取り原文（全文）</h3><pre id="rawFull">—</pre></section>
 <div class="warn">医薬品名等はマスターとの照合結果であり、製品の一致を保証しません。必ず現物の表示と照合してください。CC-A合成部分は未対応。期限・ロットが表示されない場合、情報が存在しないとは限りません。調剤包装・販売包装のGTINは異なります。チェックディジット検証はコード形式の確認であり、製品の一致を保証しません。試作版のため調剤・在庫確定には使わないでください。</div>
-<p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語はGTINと「PMDA」「DSJP」のみです。「PMDA添文↗」はPMDAの電子添文（GS1コード）ページを新しいタブで直接開きます（全包装への対応や製品の一致は保証しません）。検索結果は必ず現物と照合してください。</p>
+<p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語は、医薬品マスターで一意に照合できた場合は販売名・規格、それ以外はGTINと、「PMDA」「DSJP」のみです。「PMDA添文↗」はPMDAの電子添文（GS1コード）ページを新しいタブで直接開きます（全包装への対応や製品の一致は保証しません）。検索結果は必ず現物と照合してください。</p>
 <p>PTPは光の反射を避け、バーコード全体を枠内へ。ピントが合う距離で保持してください。</p>
 <p>画像・読み取り結果はこのページ内で処理され、アプリから外部に送信・永続保存しません。端末内に保存するのは設定（モード・成功音）、mizarStock接続設定、取り込んだ医薬品マスターのみです。医薬品マスターとの照合は端末内で行い、外部に送信しません。ストックモードの在庫照会は、ボタンを押したときだけmizarStockの照会画面を新しいタブで開きます。GTINをURLに含めるのは設定で許可した場合のみです。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
 <p id="diagnostic">動作環境：未確認（プレビューではカメラは動作しません）</p>
@@ -153,6 +153,12 @@ if(isEAN&&/^\d{8}$|^\d{12,14}$/.test(raw))gtin=raw.padStart(14,'0');
 if(isGS){let s=raw.replace(/^\](C1|d2|Q3|e[0-6])/,'');if(isDB&&/^\d{14}$/.test(s))gtin=s;else if(s.startsWith('(01)')){let m=s.match(/^\(01\)(\d{14})(?=\(|$)/);if(m)gtin=m[1];let fields=[...s.matchAll(/\((\d{2,4})\)([^\x1d]*?)(?=\(\d{2,4}\)|\x1d|$)/g)];for(const f of fields){if(f[1]==='17')exp=date17(f[2]);if(f[1]==='10'&&f[2].length>=1&&f[2].length<=20)lot=f[2];}}else if(s.startsWith('01')&&/^01\d{14}/.test(s)){gtin=s.slice(2,16);s=s.slice(16);while(s){s=s.replace(/^\x1d/,'');if(s.startsWith('17')&&/^17\d{6}/.test(s)){exp=date17(s.slice(2,8));s=s.slice(8);}else if(s.startsWith('10')){let p=s.indexOf('\x1d');let val=s.slice(2,p<0?undefined:p);if(val.length>=1&&val.length<=20)lot=val;s=p<0?'':s.slice(p+1);}else break;}}}
 return {raw,fmt,gtin:validGTIN(gtin)?gtin:'',exp,lot,isDB};}
 const SEARCH={exact:g=>'"'+g+'"',PMDA:g=>g+' PMDA',DSJP:g=>g+' DSJP'};
+/* 一意に照合できた場合のみ医薬品名・規格で検索する（未一致・複数一致・照合前はGTIN検索）。全角英数字はNFKCで半角化 */
+let medQ=null; // {g,n,sp}
+function nameQuery(kind,q){const nm=String(q.n).normalize('NFKC').trim(),sp=String(q.sp||'').normalize('NFKC').trim();const base='"'+nm+'"'+(sp?' '+sp:'');return kind==='exact'?base:base+' '+kind;}
+function nameSearchURL(kind,q){if(!q||!q.n||!SEARCH[kind])return '';return 'https://www.google.com/search?q='+encodeURIComponent(nameQuery(kind,q));}
+function medQActive(){return !!(medQ&&usableGTIN(lastGTIN)&&medQ.g===lastGTIN);}
+function searchMode(){const on=medQActive();$('sExact').textContent=on?'名称検索':'完全一致';if(!$('sExact').disabled)$('searchHint').textContent=on?'医薬品名・規格で検索。結果は現物と照合を。':'検索結果は必ず現物と照合してください。';}
 function searchURL(kind,g){if(!usableGTIN(g)||!SEARCH[kind])return '';return 'https://www.google.com/search?q='+encodeURIComponent(SEARCH[kind](g));}
 function usableGTIN(g){return typeof g==='string'&&validGTIN(g)&&!/^0{14}$/.test(g);}
 function pmdaURL(g){return usableGTIN(g)?'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/'+g:'';}
@@ -232,7 +238,7 @@ $('cfgFile').onchange=async()=>{const input=$('cfgFile'),f=input.files?.[0];inpu
    取込は未使用側の領域（r0/g0またはr1/g1）へ書き込み、完了後にmetaを切り替える。失敗時は既存マスターを維持する。 */
 const M_DB='mizarScan.master',M_STORES=['meta','r0','g0','r1','g1'],M_LV={c:'調剤包装',s:'販売包装',o:'元梱包装'};
 const M_REQ={n:'販売名',sp:'規格・製造承認時規格',m:'データ登録企業名',c:'調剤包装単位コード',s:'販売包装単位コード',o:'元梱包装単位コード'};
-const M_OPT={yk:'薬価コード',pf:'包装形態',pu:'包装単位数',puu:'包装単位数単位',tq:'総数量数',tqu:'総数量数単位',up:'更新年月日',st:'販売中止年月日'};
+const M_OPT={hot:['基準番号（ＨＯＴコード）','ＨＯＴコード','HOTコード'],yj:['個別医薬品コード','ＹＪコード','YJコード'],yk:'薬価コード',pf:'包装形態',pu:'包装単位数',puu:'包装単位数単位',tq:'総数量数',tqu:'総数量数単位',up:'更新年月日',st:'販売中止年月日'};
 let mDbP=null,mMeta=null,mBusy=false;
 function mOpen(){if(!mDbP)mDbP=new Promise((res,rej)=>{if(!window.indexedDB)return rej(Error('この環境では端末内データベースを利用できません'));const q=indexedDB.open(M_DB,1);
  q.onupgradeneeded=()=>{const d=q.result;for(const n of M_STORES)if(!d.objectStoreNames.contains(n))d.createObjectStore(n);};
@@ -240,12 +246,20 @@ function mOpen(){if(!mDbP)mDbP=new Promise((res,rej)=>{if(!window.indexedDB)retu
 function mTx(d,stores,mode,fn){return new Promise((res,rej)=>{let t;try{t=d.transaction(stores,mode);}catch(e){rej(e);return;}t.oncomplete=()=>res();t.onerror=()=>rej(t.error||Error('データベース処理に失敗しました'));t.onabort=()=>rej(t.error||Error('データベース処理が中断されました'));try{fn(t);}catch(e){try{t.abort();}catch(_){}rej(e);}});}
 function mValidMeta(m){return !!m&&typeof m==='object'&&(m.slot===0||m.slot===1)&&m.v===1&&Number.isInteger(m.valid)&&m.valid>0;}
 async function mLoadMeta(){const d=await mOpen();let m;await mTx(d,['meta'],'readonly',t=>{t.objectStore('meta').get('cur').onsuccess=e=>{m=e.target.result;};});mMeta=mValidMeta(m)?m:null;return mMeta;}
-/* 照合：{st:'nomaster'|'none'|'match'|'multi', rows}。破損・読込失敗は例外（＝取得失敗） */
-async function mLookup(g){const m=mMeta;if(!m)return {st:'nomaster',rows:[]};const d=await mOpen();let ent,rows=[];
- await mTx(d,['g'+m.slot,'r'+m.slot],'readonly',t=>{const rs=t.objectStore('r'+m.slot);t.objectStore('g'+m.slot).get(g).onsuccess=e=>{ent=e.target.result;if(Array.isArray(ent))ent.forEach(([lv,id],k)=>{rs.get(id).onsuccess=ev=>{const r=ev.target.result;if(r&&typeof r==='object'&&M_LV[lv])rows[k]=Object.assign({lv},r);};});};});
+/* 更新・削除はWeb Locks APIでタブ間排他（スロット選択〜書込〜切替〜旧領域解放まで）。排他を保証できない環境では更新を拒否する */
+const M_LOCK='mizarScan.master.write';
+async function mWithLock(fn){if(!navigator.locks||typeof navigator.locks.request!=='function')throw Error('この環境ではタブ間の排他制御を保証できないため、マスターの更新・削除を行いません');
+ let ran=false,out;await navigator.locks.request(M_LOCK,{mode:'exclusive',ifAvailable:true},async lock=>{if(!lock)return;ran=true;out=await fn();});
+ if(!ran)throw Error('他のタブまたはウィンドウでマスターを更新・削除中です。完了後にやり直してください');return out;}
+let mBC=null;try{mBC=new BroadcastChannel('mizarScan.master');mBC.onmessage=()=>{mLoadMeta().then(mRender,()=>{});};}catch(e){}
+function mNotify(){try{mBC&&mBC.postMessage('changed');}catch(e){}}
+/* 照合：{st:'nomaster'|'none'|'match'|'multi', rows}。管理情報・索引・製品データを1つの読取トランザクションで読み、更新中の混在を防ぐ。破損・読込失敗は例外（＝取得失敗） */
+async function mLookup(g){const d=await mOpen();let m,ent,rows=[];
+ await mTx(d,M_STORES,'readonly',t=>{t.objectStore('meta').get('cur').onsuccess=e0=>{m=e0.target.result;if(!mValidMeta(m))return;const rs=t.objectStore('r'+m.slot);t.objectStore('g'+m.slot).get(g).onsuccess=e=>{ent=e.target.result;if(Array.isArray(ent))ent.forEach(([lv,id],k)=>{rs.get(id).onsuccess=ev=>{const r=ev.target.result;if(r&&typeof r==='object'&&M_LV[lv])rows[k]=Object.assign({lv},r);};});};};});
+ const vm=mValidMeta(m)?m:null;if((vm&&vm.importedAt)!==(mMeta&&mMeta.importedAt)){mMeta=vm;mRender();}if(!vm)return {st:'nomaster',rows:[]};
  if(ent===undefined)return {st:'none',rows:[]};if(!Array.isArray(ent)||!ent.length||rows.filter(Boolean).length!==ent.length)throw Error('マスターのデータが破損しています（再取込してください）');
  const ids=new Set(rows.map(r=>r.lv+'\u0000'+r.n+'\u0000'+r.sp+'\u0000'+r.m));return {st:ids.size===1?'match':'multi',rows};}
-function mDecode(buf){const u=new Uint8Array(buf);if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)return {text:new TextDecoder('utf-8').decode(u.subarray(3)),enc:'UTF-8'};
+function mDecode(buf){const u=new Uint8Array(buf);if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF){try{return {text:new TextDecoder('utf-8',{fatal:true}).decode(u.subarray(3)),enc:'UTF-8（BOM付き）'};}catch(e){throw Error('UTF-8（BOM付き）として不正なバイトが含まれています');}}
  try{return {text:new TextDecoder('utf-8',{fatal:true}).decode(u),enc:'UTF-8'};}catch(e){}let d;try{d=new TextDecoder('shift_jis',{fatal:true});}catch(e){throw Error('この端末はShift-JISの読み込みに対応していません');}
  try{return {text:d.decode(u),enc:'Shift-JIS（CP932）'};}catch(e){throw Error('文字コードを判別できません（UTF-8またはShift-JIS/CP932のCSVを選んでください）');}}
 /* RFC 4180準拠のCSV解析（引用符・引用符内の改行／カンマ・""エスケープ・CRLF/LF・空欄）。構造不正は例外 */
@@ -257,12 +271,12 @@ async function mParse(text,onRow,onProg){const n=text.length;let i=0,row=[],tick
   if(c===13&&text.charCodeAt(i+1)===10)i+=2;else if(i<n)i++;onRow(row);row=[];
   if(++tick%3000===0){onProg(i/n);await new Promise(r=>setTimeout(r,0));}}
  if(row.length)onRow(row);}
-function mProg(v,t){const p=$('mProg');p.hidden=v===null;if(v!==null)p.value=v;if(t)mSay(t,false);}
+function mProg(v,t){const p=$('mProg');p.hidden=v===null;p.value=v===null?0:v;if(t)mSay(t,false);}
 function mSay(t,bad){const e=$('mMsg');e.textContent=t;e.classList.toggle('err',!!bad);}
 async function mImport(file){if(mBusy||!file)return;mBusy=true;mRender();const t0=performance.now();let slot=-1,flipped=false;
  try{if(file.size>100*1024*1024)throw Error('ファイルが大きすぎます（100MBまで）');if(!file.size)throw Error('空のファイルです');mProg(0,'ファイルを読み込み中…');
   const {text,enc}=mDecode(await file.arrayBuffer());let head=null,col={},opt={},total=0,bad=0,badCode=0;const rows=[],idx=new Map();
-  await mParse(text,r=>{if(!head){head=r.map((h,k)=>(k===0?h.replace(/^﻿/,''):h).trim());for(const [k,name] of Object.entries(M_REQ)){const p=head.indexOf(name);if(p<0)throw Error('必要な列見出し「'+name+'」がありません（列位置は推測しません）');col[k]=p;}for(const [k,name] of Object.entries(M_OPT)){const p=head.indexOf(name);if(p>=0)opt[k]=p;}return;}
+  await mParse(text,r=>{if(!head){head=r.map((h,k)=>(k===0?h.replace(/^﻿/,''):h).trim());for(const [k,name] of Object.entries(M_REQ)){const p=head.indexOf(name);if(p<0)throw Error('必要な列見出し「'+name+'」がありません（列位置は推測しません）');col[k]=p;}for(const [k,name] of Object.entries(M_OPT)){for(const nm of [].concat(name)){const p=head.indexOf(nm);if(p>=0){opt[k]=p;break;}}}return;}
    if(r.length===1&&r[0].trim()==='')return;total++;if(r.length!==head.length){bad++;return;}
    const rec={n:r[col.n].trim(),sp:r[col.sp].trim(),m:r[col.m].trim()};for(const [k,p] of Object.entries(opt)){const v=r[p].trim();if(v)rec[k]=v;}
    const codes=[];for(const lv of ['c','s','o']){const v=r[col[lv]].trim();if(!v)continue;if(usableGTIN(v))codes.push([lv,v]);else badCode++;}
@@ -271,22 +285,24 @@ async function mImport(file){if(mBusy||!file)return;mBusy=true;mRender();const t
   if(!head)throw Error('列見出しがありません');if(!rows.length)throw Error('有効な行がありません');
   let dupSame=0,multi=0,base='';for(const a of idx.values())if(a.length>1){const s=new Set(a.map(([lv,id])=>lv+'\u0000'+rows[id].n+'\u0000'+rows[id].sp+'\u0000'+rows[id].m));if(s.size>1)multi++;else dupSame++;}
   for(const r of rows)if(r.up&&/^\d{8}$/.test(r.up)&&r.up>base)base=r.up;
-  const d=await mOpen(),cur=await mLoadMeta();slot=cur?1-cur.slot:0;const R='r'+slot,G='g'+slot,B=5000;
+  const d=await mOpen();const meta=await mWithLock(async()=>{try{
+  const cur=await mLoadMeta();slot=cur?1-cur.slot:0;const R='r'+slot,G='g'+slot,B=5000;
   await mTx(d,[R,G],'readwrite',x=>{x.objectStore(R).clear();x.objectStore(G).clear();});
   for(let k=0;k<rows.length;k+=B){await mTx(d,[R],'readwrite',x=>{const s=x.objectStore(R);for(let j=k;j<Math.min(k+B,rows.length);j++)s.put(rows[j],j);});mProg(0.4+0.3*k/rows.length,'端末に保存中…');}
   const ent=[...idx];for(let k=0;k<ent.length;k+=B){await mTx(d,[G],'readwrite',x=>{const s=x.objectStore(G);for(let j=k;j<Math.min(k+B,ent.length);j++)s.put(ent[j][1],ent[j][0]);});mProg(0.7+0.28*k/ent.length,'端末に保存中…');}
   const meta={v:1,slot,file:String(file.name||'').slice(0,120),enc,importedAt:new Date().toISOString(),base,total,valid:rows.length,bad,badCode,gtins:idx.size,dupSame,multi};
   await mTx(d,['meta'],'readwrite',x=>{x.objectStore('meta').put(meta,'cur');});flipped=true;
   const chk=await mLoadMeta();if(!chk||chk.slot!==slot||chk.importedAt!==meta.importedAt)throw Error('保存結果を確認できません');
-  mTx(d,['r'+(1-slot),'g'+(1-slot)],'readwrite',x=>{x.objectStore('r'+(1-slot)).clear();x.objectStore('g'+(1-slot)).clear();}).catch(()=>{});
+  try{await mTx(d,['r'+(1-slot),'g'+(1-slot)],'readwrite',x=>{x.objectStore('r'+(1-slot)).clear();x.objectStore('g'+(1-slot)).clear();});}catch(_){}
+  return meta;}catch(e){if(slot>=0&&!flipped){try{await mTx(d,['r'+slot,'g'+slot],'readwrite',x=>{x.objectStore('r'+slot).clear();x.objectStore('g'+slot).clear();});}catch(_){}}throw e;}});
+  mNotify();
   mProg(null);mSay('取り込みました（'+((performance.now()-t0)/1000).toFixed(1)+'秒）。',false);
  }catch(e){mProg(null);const q=e&&(e.name==='QuotaExceededError'||/quota/i.test(String(e.message)));
-  if(slot>=0&&!flipped){try{const d=await mOpen();await mTx(d,['r'+slot,'g'+slot],'readwrite',x=>{x.objectStore('r'+slot).clear();x.objectStore('g'+slot).clear();});}catch(_){}}
   try{await mLoadMeta();}catch(_){}
   mSay('取り込めませんでした：'+(q?'端末の保存容量が不足しています':(e&&e.message)||'不明なエラー')+'。'+(mMeta?'既存の医薬品マスターをそのまま使用します。':'医薬品マスターは未登録のままです。'),true);
  }finally{mBusy=false;mRender();}}
 async function mDelete(){if(mBusy||!mMeta)return;if(!window.confirm('医薬品マスターをこの端末から削除しますか？'))return;mBusy=true;mRender();
- try{const d=await mOpen();await mTx(d,M_STORES,'readwrite',x=>{for(const n of M_STORES)x.objectStore(n).clear();});mMeta=null;mSay('医薬品マスターを削除しました。',false);}
+ try{const d=await mOpen();await mWithLock(()=>mTx(d,M_STORES,'readwrite',x=>{for(const n of M_STORES)x.objectStore(n).clear();}));mMeta=null;mNotify();mSay('医薬品マスターを削除しました。',false);}
  catch(e){try{await mLoadMeta();}catch(_){}mSay('削除できませんでした：'+((e&&e.message)||'不明なエラー'),true);}finally{mBusy=false;mRender();}}
 function mDate(s){return /^\d{8}$/.test(s||'')?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):'';}
 async function mRender(){const m=mMeta;$('mDel').disabled=mBusy||!m;$('mFile').disabled=mBusy;$('mFileLabel').classList.toggle('dis',mBusy);
@@ -306,16 +322,16 @@ function medDetail(st,rows,g){const box=$('medDetail');box.replaceChildren();con
  if(st==='none'){P('GTIN '+g+' は取り込んだマスターに登録されていません（未一致）。検索ボタンで確認してください。');return;}
  if(st==='multi')P('このGTINには異なる医薬品・包装区分が'+new Set(rows.map(r=>r.lv+r.n+r.sp+r.m)).size+'件登録されています。自動確定しません。現物と照合してください。');
  rows.forEach((r,k)=>{const dl=document.createElement('dl');dl.className='mdl'+(k?' mcand':'');
-  const items=[['販売名',r.n],['規格',r.sp||'未登録'],['データ登録企業名',r.m||'未登録'],['包装区分',M_LV[r.lv]],['包装形態',r.pf||'未登録'],['包装単位数',r.pu?r.pu+(r.puu||''):'未登録'],['総数量数',r.tq?r.tq+(r.tqu||''):'未登録'],['GTIN',g],['薬価コード',r.yk||'未登録'],['HOTコード','未登録（取込データに項目なし）'],['YJコード','未登録（取込データに項目なし）'],['薬価','未登録（取込データに項目なし）'],['販売中止年月日',mDate(r.st)||r.st||'記載なし']];
+  const items=[['販売名',r.n],['規格',r.sp||'未登録'],['データ登録企業名',r.m||'未登録'],['包装区分',M_LV[r.lv]],['包装形態',r.pf||'未登録'],['包装単位数',r.pu?r.pu+(r.puu||''):'未登録'],['総数量数',r.tq?r.tq+(r.tqu||''):'未登録'],['GTIN',g]].concat(r.hot?[['HOTコード',r.hot]]:[],r.yj?[['YJコード',r.yj]]:[],r.yk?[['薬価コード',r.yk]]:[],[['販売中止年月日',mDate(r.st)||r.st||'記載なし']]);
   for(const [a,b] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;dl.append(dt,dd);}box.appendChild(dl);});
  const m=mMeta;if(m)P('出典：取込ファイル「'+m.file+'」／基準日：'+(mDate(m.base)||'未取得'));}
-function medReset(){medSet(mMeta?'idle':'nomaster',mMeta?'医薬品マスター登録済み。読み取ると医薬品名を表示します。':'医薬品マスター未登録（設定から取り込めます）','');medDetail('idle',[],'');}
-async function medLookup(g,seq){if(!usableGTIN(g)){medSet('nogtin','有効なGTINがないため照合できません','');medDetail('nogtin',[],'');return;}
- if(!mMeta){medSet('nomaster','医薬品マスター未登録（設定から取り込めます）','');medDetail('nomaster',[],g);return;}
+function medReset(){medQ=null;searchMode();medSet(mMeta?'idle':'nomaster',mMeta?'医薬品マスター登録済み。読み取ると医薬品名を表示します。':'医薬品マスター未登録（設定から取り込めます）','');medDetail('idle',[],'');}
+async function medLookup(g,seq){medQ=null;searchMode();if(!usableGTIN(g)){medSet('nogtin','有効なGTINがないため照合できません','');medDetail('nogtin',[],'');return;}
+ if(mDbFail){medSet('nomaster','医薬品マスター未登録（設定から取り込めます）','');medDetail('nomaster',[],g);return;}
  medSet('loading','照合中…','');medDetail('loading',[],g);let res;
  try{res=await mLookup(g);}catch(e){if(seq!==resultSeq)return;medSet('error','医薬品情報を取得できませんでした','');medDetail('error',[],g);return;}
  if(seq!==resultSeq||lastGTIN!==g)return;const rows=res.rows;
- if(res.st==='match'){const r=rows[0],pk=[...new Set(rows.map(medPack))].join('／');medSet('match',r.n,[r.sp,r.m,M_LV[r.lv]+(pk?' '+pk:''),r.st?'販売中止'+(mDate(r.st)||r.st):''].filter(Boolean).join('｜'));}
+ if(res.st==='match'){const r=rows[0];medQ={g,n:r.n,sp:r.sp};searchMode();const pk=[...new Set(rows.map(medPack))].join('／');medSet('match',r.n,[r.sp,r.m,M_LV[r.lv]+(pk?' '+pk:''),r.st?'販売中止'+(mDate(r.st)||r.st):''].filter(Boolean).join('｜'));}
  else if(res.st==='multi')medSet('multi','候補が複数あります（自動確定しません）',[...new Set(rows.map(r=>r.n))].slice(0,3).join('／'));
  else if(res.st==='none')medSet('none','マスターに該当なし','下の検索ボタンで確認できます');
  else medSet('nomaster','医薬品マスター未登録（設定から取り込めます）','');
@@ -339,7 +355,7 @@ for(const r of document.querySelectorAll('input[name=mode]'))r.onchange=()=>{if(
 $('sound').onchange=()=>{settings.sound=$('sound').checked;if(settings.sound)unlockAudio();saveSettings();};
 $('testSound').onclick=()=>{unlockAudio();if(!settings.sound){status('成功音はOFFです。');return;}setTimeout(beep,60);};
 /* 外部検索：ユーザー操作時のみ。その時点の検証済みGTINだけを使う */
-for(const [id,kind] of [['sExact','exact'],['sPMDA','PMDA'],['sDSJP','DSJP']])$(id).onclick=()=>{const url=searchURL(kind,lastGTIN);if(!url){setSearch(false);status('有効なGTINがないため検索できません。');return;}window.open(url,'_blank','noopener,noreferrer');};
+for(const [id,kind] of [['sExact','exact'],['sPMDA','PMDA'],['sDSJP','DSJP']])$(id).onclick=()=>{const url=!usableGTIN(lastGTIN)?'':medQActive()?nameSearchURL(kind,medQ):searchURL(kind,lastGTIN);if(!url){setSearch(false);status('有効なGTINがないため検索できません。');return;}window.open(url,'_blank','noopener,noreferrer');};
 $('pmdaLink').onclick=()=>{const url=pmdaURL(lastGTIN);if(!url){setSearch(false);status('有効なGTINがないためPMDA添文を開けません。');return;}window.open(url,'_blank','noopener,noreferrer');};
 /* 読み取り開始・再スキャン：前回結果を必ず消去してから次の読み取りへ */
 $('start').onclick=async()=>{if(busy)return;stop();clearResult();let id=epoch;$('start').disabled=true;$('stop').disabled=false;status('カメラを起動中…');try{if(!navigator.mediaDevices?.getUserMedia)throw Error('HTTPSページをSafariまたはChromeで開いてください。写真読み取りも利用できます。');let s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(id!==epoch){s.getTracks().forEach(t=>t.stop());return;}stream=s;video.srcObject=s;$('view').classList.add('live');await deadline(video.play(),10000,'カメラ映像の再生に失敗しました。');if(id!==epoch)return;running=true;$('torch').disabled=!s.getVideoTracks()[0].getCapabilities?.().torch;status('カメラ起動成功。読み取りエンジンを準備中…');await init();if(id!==epoch||!running)return;status('読み取り中… バーコードにピントを合わせてください。');loop(id);}catch(e){if(id===epoch){stop();status('起動できません：'+(e.name==='NotAllowedError'?'Safariのカメラ許可を確認してください。':e.name==='NotReadableError'?'他のアプリがカメラを使用していないか確認してください。':e.message)+' ['+e.name+']');}}};
