@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.3 | GS1 scanner</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#edf2f6"><title>mizarScan Ver.0.4 | GS1 scanner</title><style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:#edf2f6;color:#193047;font:15px/1.5 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
@@ -11,7 +11,6 @@ h1{font-size:21px;margin:0;letter-spacing:-.8px;line-height:1.1;white-space:nowr
 .brand{flex:none;display:flex;flex-direction:column}.ver{font-size:11px;color:#526879;white-space:nowrap;line-height:1.2}
 .mode{margin-left:auto;min-width:0;font-size:12px;font-weight:650;line-height:1.25;text-align:center;padding:3px 9px;border:1px solid #a7b7c4;border-radius:14px;background:white;overflow-wrap:anywhere}
 .icon{flex:none;min-width:44px;min-height:40px;padding:6px 8px;font-size:13px}
-.banner{flex:none;margin:0;background:#fff5df;color:#77501a;border-radius:9px;padding:6px 10px;font-size:12px}
 .view{position:relative;flex:1 1 auto;min-height:120px;background:#152635;border-radius:13px;overflow:hidden;display:grid;place-items:center;color:#c6d5de;text-align:center;padding:8px}
 .view video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 .guide{position:absolute;inset:24% 9%;border:2px solid #68e6cd;border-radius:12px;pointer-events:none;box-shadow:0 0 0 100vmax #0002}
@@ -33,6 +32,20 @@ h1{font-size:21px;margin:0;letter-spacing:-.8px;line-height:1.1;white-space:nowr
 .search{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .search button{padding:9px 4px;font-size:13px;min-width:0}
 .hint{font-size:11px;color:#77501a;margin:4px 0 0}
+.search{grid-template-columns:repeat(4,1fr)}.search button{font-size:12px;letter-spacing:-.2px}
+.search #pmdaLink{background:white;border:1.5px solid #087d79;color:#087d79}
+/* ストックモード：1品目の照会結果 */
+.stock{margin-top:6px;border-top:1px solid #e1e9ef;padding-top:6px}
+.stock .row{align-items:flex-start}
+.badge{flex:none;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;border:1.5px solid currentColor;white-space:nowrap}
+.badge.ok{color:#087d79}.badge.warn{color:#8a5a00}.badge.err{color:#b3261e}.badge.wait,.badge.idle{color:#526879}
+#stName{flex:1;min-width:0;font-size:14px;font-weight:650;overflow-wrap:anywhere;line-height:1.35}
+#stSub{font-size:12px;color:#3e5969;margin:2px 0 0;overflow-wrap:anywhere}
+.stgrid{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:6px;margin-top:4px}
+.stgrid b{display:block;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.stbtns{display:flex;gap:4px;flex:none}
+#sdLinks{margin:0;padding-left:18px;font-size:14px}#sdLinks li{margin:6px 0}
+.sd{display:grid;grid-template-columns:5.5em 1fr;gap:4px 8px;margin:0;font-size:14px}.sd dt{color:#617685}.sd dd{margin:0;font-weight:650;overflow-wrap:anywhere}
 .actions{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:6px}
 .actions button,.actions .file{min-height:52px;display:flex;align-items:center;justify-content:center;padding:6px 4px;line-height:1.2}
 .actions #start{font-size:16px}
@@ -54,11 +67,10 @@ fieldset{border:1px solid #c6d5df;border-radius:11px;margin:0;padding:8px 12px}l
 .panel .close{width:100%;font-size:16px}
 a{color:#087d79}
 /* 低い画面（iPhone SE＋Safariバー等）向けの詰め表示。情報は省略せず余白・文字サイズのみ調整 */
-@media (max-height:700px){main{gap:6px}h1{font-size:19px}.view{min-height:96px}.result{padding:8px 10px}#gtin{font-size:21px}.meta{margin-top:4px}.rawline{margin-top:4px}#rawShort{-webkit-line-clamp:1}#note{margin-top:4px}.search{margin-top:6px}.search button{padding:6px 4px;min-height:40px}.banner{padding:4px 8px}}
-@media (max-height:600px){.view{min-height:72px}}
+@media (max-height:700px){main{gap:6px}h1{font-size:19px}.view{min-height:96px}.result{padding:8px 10px}#gtin{font-size:21px}.meta{margin-top:4px}.rawline{margin-top:4px}#rawShort{-webkit-line-clamp:1}#note{margin-top:4px}.search{margin-top:6px}.search button{padding:6px 4px;min-height:40px}.stock{margin-top:4px;padding-top:4px}}
+@media (max-height:600px){main{gap:4px}.view{min-height:72px}.view:not(.live){min-height:40px}.actions button,.actions .file{min-height:46px}#gtin{font-size:19px}#stName{font-size:13px}.stgrid{margin-top:2px}.hint{margin-top:2px}}
 </style></head><body><main>
-<header><div class="brand"><h1>mizar<span>Scan</span></h1><span class="ver" id="ver">Ver.0.3</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
-<p class="banner" id="modeBanner" hidden></p>
+<header><div class="brand"><h1>mizar<span>Scan</span></h1><span class="ver" id="ver">Ver.0.4</span></div><span class="mode" id="modeTag">スタンドアロン</span><button class="icon" id="openInfo" aria-label="詳細・注意事項">詳細</button><button class="icon" id="openSettings" aria-label="設定">設定</button></header>
 <div class="view" id="view"><span class="placeholder">「スキャン開始」でカメラを起動<br>または写真から読み取り</span><video id="video" playsinline muted></video><div class="guide"></div><button id="torch" disabled>ライト</button></div>
 <p class="status" id="status" role="status" aria-live="polite">JavaScriptが実行されていません。このファイルを直接プレビューせず、HTTPSのWebページとしてSafariで開いてください。</p>
 <section class="result" aria-label="読み取り結果">
@@ -66,7 +78,12 @@ a{color:#087d79}
 <div class="meta"><div><span class="lbl">形式</span><b id="format">—</b></div><div><span class="lbl">期限（AI 17）</span><b id="expiry">—</b></div><div><span class="lbl">ロット（AI 10）</span><b id="lot">—</b></div></div>
 <div class="rawline"><div style="flex:1;min-width:0"><span class="lbl">原文</span><p id="rawShort">—</p></div><button class="link" id="openRaw">全文・詳細</button></div>
 <p id="note"></p>
-<div class="search" role="group" aria-label="Google検索"><button id="sExact" disabled>完全一致</button><button id="sPMDA" disabled>＋PMDA</button><button id="sDSJP" disabled>＋DSJP</button></div>
+<div class="stock" id="stockBox" hidden aria-label="mizarStock照会結果" aria-live="polite">
+<div class="row"><span class="badge idle" id="stMatch">—</span><b id="stName">—</b><span class="stbtns"><button class="link" id="stRetry" hidden>再照会</button><button class="link" id="openStock">詳細</button></span></div>
+<p id="stSub">規格：<span id="stSpec">—</span> / メーカー：<span id="stMaker">—</span></p>
+<div class="stgrid"><div><span class="lbl">在庫状況</span><b id="stStock">—</b></div><div><span class="lbl">基準日</span><b id="stAsOf">—</b></div><div><span class="lbl">供給状況</span><b id="stSupply">—</b></div></div>
+</div>
+<div class="search" role="group" aria-label="GTIN検索・PMDA添文"><button id="sExact" disabled>完全一致</button><button id="sPMDA" disabled>＋PMDA</button><button id="sDSJP" disabled>＋DSJP</button><button id="pmdaLink" disabled>PMDA添文↗</button></div>
 <p class="hint" id="searchHint">検証済みGTINがある場合のみ検索できます。</p>
 </section>
 <div class="actions"><label class="file">撮影<input type="file" id="capture" accept="image/*" capture="environment"></label><label class="file">画像<input type="file" id="file" accept="image/*"></label><button id="stop" disabled>停止</button><button class="primary" id="start">スキャン開始</button></div>
@@ -74,10 +91,9 @@ a{color:#087d79}
 <div class="sheet" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="panel"><h2 id="settingsTitle">設定</h2>
 <fieldset><legend>モード</legend>
 <label class="opt"><input type="radio" name="mode" value="standalone">スタンドアロン</label>
-<label class="opt"><input type="radio" name="mode" value="stock">mizarStock連携 <small>準備中</small></label>
-<label class="opt"><input type="radio" name="mode" value="inventory">棚卸 <small>準備中</small></label>
+<label class="opt"><input type="radio" name="mode" value="stock">ストックモード</label>
 </fieldset>
-<p>準備中のモードでは、各モード固有の機能（マスター照合・在庫検索・棚卸記録）は未実装です。読み取りとGTIN検索のみ利用できます。</p>
+<p>ストックモードは読み取った1品目をmizarStockに照会し、照合結果・在庫状況等を表示します。照会先が未接続・未登録の場合も検索とPMDA添文は利用できます。棚卸モードは今後対応予定です（現在は選択できません）。</p>
 <fieldset><legend>読み取り成功音</legend>
 <label class="opt"><input type="checkbox" id="sound">成功音を鳴らす</label>
 <button id="testSound">試聴</button>
@@ -85,14 +101,19 @@ a{color:#087d79}
 </fieldset>
 <p id="saveState">設定はこの端末のブラウザ内に保存されます（モードと成功音のみ）。</p>
 <button class="primary close" data-close>閉じる</button></div></div>
+<div class="sheet" id="stockSheet" hidden role="dialog" aria-modal="true" aria-labelledby="stockTitle"><div class="panel"><h2 id="stockTitle">mizarStock照会結果</h2>
+<dl class="sd"><dt>GTIN</dt><dd id="sdGtin">—</dd><dt>照合結果</dt><dd id="sdMatch">—</dd><dt>医薬品名</dt><dd id="sdName">—</dd><dt>規格</dt><dd id="sdSpec">—</dd><dt>メーカー</dt><dd id="sdMaker">—</dd><dt>在庫状況</dt><dd id="sdStock">—</dd><dt>基準日</dt><dd id="sdAsOf">—</dd><dt>供給状況</dt><dd id="sdSupply">—</dd></dl>
+<section><h3>関連リンク</h3><ul id="sdLinks"><li>なし</li></ul></section>
+<div class="warn">照会結果は照会元の基準日時点の情報です。在庫状況（実在庫）と供給状況（出荷・供給の情報）は別の情報です。医薬品名等は必ず現物と照合してください。</div>
+<button class="primary close" data-close>閉じる</button></div></div>
 <div class="sheet" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="panel"><h2 id="infoTitle">詳細・注意事項</h2>
 <section><h3>読み取り原文（全文）</h3><pre id="rawFull">—</pre></section>
 <div class="warn">CC-A合成部分は未対応。期限・ロットが表示されない場合、情報が存在しないとは限りません。調剤包装・販売包装のGTINは異なります。チェックディジット検証はコード形式の確認であり、製品の一致を保証しません。試作版のため調剤・在庫確定には使わないでください。</div>
-<p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語はGTINと「PMDA」「DSJP」のみです。検索結果は必ず現物と照合してください。</p>
+<p>外部検索はボタンを押したときのみGoogleを新しいタブで開きます。検索語はGTINと「PMDA」「DSJP」のみです。「PMDA添文↗」はPMDAのGS1コード検索ページを新しいタブで直接開きます。検索結果は必ず現物と照合してください。</p>
 <p>PTPは光の反射を避け、バーコード全体を枠内へ。ピントが合う距離で保持してください。</p>
-<p>画像・読み取り結果はこのページ内で処理され、アプリから外部に送信・永続保存しません。端末内に保存するのは設定（モード・成功音）のみです。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
+<p>画像・読み取り結果はこのページ内で処理され、アプリから外部に送信・永続保存しません。端末内に保存するのは設定（モード・成功音）のみです。ストックモードでは照会のためGTINのみをmizarStockへ送信します。初回は読み取りライブラリ取得にインターネット接続が必要です。</p>
 <p id="diagnostic">動作環境：未確認（プレビューではカメラは動作しません）</p>
-<p>mizarScan Ver.0.3 / ZXing-WASM 2.2.0 / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
+<p>mizarScan Ver.0.4 / ZXing-WASM 2.2.0 / <a href="https://github.com/Sec-ant/zxing-wasm" target="_blank" rel="noopener noreferrer">ライブラリ・ライセンス</a></p>
 <button class="primary close" data-close>閉じる</button></div></div>
 <script>
 'use strict';
@@ -107,10 +128,11 @@ if(isGS){let s=raw.replace(/^\](C1|d2|Q3|e[0-6])/,'');if(isDB&&/^\d{14}$/.test(s
 return {raw,fmt,gtin:validGTIN(gtin)?gtin:'',exp,lot,isDB};}
 const SEARCH={exact:g=>'"'+g+'"',PMDA:g=>g+' PMDA',DSJP:g=>g+' DSJP'};
 function searchURL(kind,g){if(!validGTIN(g)||!SEARCH[kind])return '';return 'https://www.google.com/search?q='+encodeURIComponent(SEARCH[kind](g));}
-function setSearch(on){for(const id of ['sExact','sPMDA','sDSJP'])$(id).disabled=!on;$('searchHint').textContent=on?'検索結果は必ず現物と照合してください。':'検証済みGTINがある場合のみ検索できます。';}
+function pmdaURL(g){return validGTIN(g)?'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/'+g:'';}
+function setSearch(on){for(const id of ['sExact','sPMDA','sDSJP','pmdaLink'])$(id).disabled=!on;$('searchHint').textContent=on?'検索結果は必ず現物と照合してください。':'検証済みGTINがある場合のみ検索できます。';}
 function setRaw(t){$('rawShort').textContent=t;$('rawFull').textContent=t;}
-function clearResult(){resultSeq++;lastGTIN='';$('gtin').textContent='—';$('gtin').className='none';for(const id of ['format','expiry','lot'])$(id).textContent='—';setRaw('—');$('note').textContent='';$('copy').disabled=true;setSearch(false);$('start').textContent='スキャン開始';}
-function show(r){let p=parseResult(r);resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(p.raw.replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。医薬品マスター照合は未実装。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();}
+function clearResult(){resultSeq++;lastGTIN='';$('gtin').textContent='—';$('gtin').className='none';for(const id of ['format','expiry','lot'])$(id).textContent='—';setRaw('—');$('note').textContent='';$('copy').disabled=true;setSearch(false);$('start').textContent='スキャン開始';stockReset();}
+function show(r){let p=parseResult(r);resultSeq++;lastGTIN=p.gtin;$('gtin').textContent=p.gtin||'GTINを取得できません';$('gtin').className=p.gtin?'':'none';$('format').textContent=p.fmt||'不明';$('expiry').textContent=p.exp||'未取得';$('lot').textContent=p.lot||'未取得';setRaw(p.raw.replace(/\x1d/g,' [GS] ')||'（空）');$('copy').disabled=!p.gtin;setSearch(!!p.gtin);$('start').textContent='再スキャン';$('note').textContent=p.isDB?'データバー合成部分（CC-A）は未対応。現物の印字を確認してください。':p.gtin?'チェックディジット一致。製品の一致は現物で確認。':'GTINとして確認できないコードです。原文のみ表示します（検索・リンク遷移はしません）。';status('読み取り完了。内容を現物と照合してください。');beep();stockLookup();}
 function stop(){epoch++;running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;light=false;$('view').classList.remove('live');$('start').disabled=false;$('stop').disabled=true;$('torch').disabled=true;$('torch').textContent='ライト';}
 function deadline(p,ms,msg){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(msg)),ms)})]).finally(()=>clearTimeout(timer));}
 async function init(){if(!engine){engine=(async()=>{if(!window.ZXingWASM?.readBarcodes){await deadline(new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/iife/reader/index.js';script.onload=resolve;script.onerror=()=>reject(Error('読み取りライブラリの通信に失敗しました。'));document.head.appendChild(script);}),15000,'ライブラリ取得がタイムアウトしました。');}if(!window.ZXingWASM?.readBarcodes)throw Error('読み取りライブラリが利用できません。');await deadline(Promise.resolve(ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/reader/'+p},fireImmediately:true})),20000,'WASMの準備がタイムアウトしました。');})().catch(e=>{engine=null;throw e});}return engine;}
@@ -118,11 +140,35 @@ async function decode(img){await init();return ZXingWASM.readBarcodes(img,{tryHa
 function frame(source,w,h,crop){let x=0,y=0,sw=w,sh=h;if(crop){x=Math.floor(w*.07);y=Math.floor(h*.24);sw=w-2*x;sh=h-2*y;}let scale=Math.min(1,1920/Math.max(sw,sh));canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));ctx.drawImage(source,x,y,sw,sh,0,0,canvas.width,canvas.height);return ctx.getImageData(0,0,canvas.width,canvas.height);}
 async function loop(id){if(!running||id!==epoch)return;try{if(video.readyState>=2&&video.videoWidth){let res=await decode(frame(video,video.videoWidth,video.videoHeight,++attempt%3!==0));if(id!==epoch||!running)return;if(res.length){stop();show(res[0]);return;}}}catch(e){if(id===epoch){stop();status('読み取りエラー：'+e.message);}return;}if(running&&id===epoch)setTimeout(()=>loop(id),180);}
 /* 設定（モード・成功音のみ端末内保存。読み取り結果・画像は保存しない） */
-const MODES={standalone:'スタンドアロン',stock:'mizarStock連携',inventory:'棚卸'},TAGS={standalone:'スタンドアロン',stock:'mizarStock 準備中',inventory:'棚卸 準備中'},KEY='mizarScan.settings.v1';
+const MODES={standalone:'スタンドアロン',stock:'ストック'},KEY='mizarScan.settings.v1';
 let settings={mode:'standalone',sound:true};
 function loadSettings(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){if(Object.prototype.hasOwnProperty.call(MODES,s.mode))settings.mode=s.mode;if(typeof s.sound==='boolean')settings.sound=s.sound;}return true;}catch(e){return false;}}
 function saveSettings(){try{localStorage.setItem(KEY,JSON.stringify({mode:settings.mode,sound:settings.sound}));$('saveState').textContent='設定はこの端末のブラウザ内に保存されます（モードと成功音のみ）。';return true;}catch(e){$('saveState').textContent='設定を端末に保存できません。このページを開いている間のみ有効です。';return false;}}
-function applySettings(){$('modeTag').textContent=TAGS[settings.mode];const b=$('modeBanner');if(settings.mode==='standalone'){b.hidden=true;b.textContent='';}else{b.hidden=false;b.textContent=MODES[settings.mode]+'：準備中。'+(settings.mode==='stock'?'照合・在庫検索':'棚卸記録')+'は未実装（読み取り・検索のみ）';}for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===settings.mode;$('sound').checked=settings.sound;}
+function applySettings(){$('modeTag').textContent=MODES[settings.mode];for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===settings.mode;$('sound').checked=settings.sound;}
+/* ストックモード：mizarStock照会（1品目）。照会先は未決定のため、接続設定がない場合は「未接続」と表示する。
+   応答形式（JSON）: {"gtin":"14桁","status":"found|not_registered|multiple","item":{"name","spec","maker"},
+   "stock":{"state":"in_stock|zero|unset","quantity":数値|null,"unit":"","asOf":"YYYY-MM-DD"},"supply":{"status":""},"links":[{"label":"","url":"https://..."}]}
+   HTTP 401/403=認証エラー、通信不能・タイムアウト・その他HTTPエラー=通信失敗、形式不正・GTIN不一致=応答エラー。 */
+const STOCK_ENDPOINT=(()=>{try{const e=String((window.mizarStockConfig&&window.mizarStockConfig.endpoint)||'');return /^https:\/\/[^\s]+$/.test(e)?e:'';}catch(e){return '';}})(),STOCK_TIMEOUT=8000;
+const ST={idle:['—','読み取り後にmizarStockへ照会します','idle'],loading:['照会中…','mizarStockに照会しています…','wait'],not_configured:['未接続','照会先が未設定のため照会できません（実データ連携前）','warn'],found:['照合済','','ok'],not_registered:['未登録','mizarStockに未登録です。下の検索・PMDA添文をご利用ください','warn'],multiple:['複数一致','候補が複数あり確定できません。現物を確認してください','warn'],no_gtin:['照会不可','有効なGTINがないため照会できません','warn'],network_error:['通信失敗','mizarStockに接続できません。「再照会」で再試行してください','err'],auth_error:['認証エラー','mizarStockの認証が必要です。ログイン状態・権限を確認してください','err'],invalid_response:['応答エラー','照会結果の形式が不正なため表示できません','err']};
+const STOCKTXT={in_stock:'在庫あり',zero:'在庫0',unset:'在庫未設定'};
+let stockCtl=null;
+function str(v,max){return typeof v==='string'&&v.trim()?v.trim().slice(0,max||120):'';}
+function normalizeStock(j,gtin){if(!j||typeof j!=='object'||j.gtin!==gtin)return {state:'invalid_response'};if(j.status==='not_registered')return {state:'not_registered'};if(j.status==='multiple')return {state:'multiple'};if(j.status!=='found')return {state:'invalid_response'};
+ const it=j.item||{},name=str(it.name);if(!name)return {state:'invalid_response'};const s=j.stock&&typeof j.stock==='object'?j.stock:{};const q=typeof s.quantity==='number'&&isFinite(s.quantity)&&s.quantity>=0?s.quantity:null;let st=Object.prototype.hasOwnProperty.call(STOCKTXT,s.state)?s.state:(q===null?'unset':q>0?'in_stock':'zero');
+ const links=(Array.isArray(j.links)?j.links:[]).map(l=>{try{const u=new URL(String(l&&l.url));return u.protocol==='https:'&&str(l.label,60)?{label:str(l.label,60),url:u.href}:null;}catch(e){return null;}}).filter(Boolean).slice(0,5);
+ return {state:'found',name,spec:str(it.spec),maker:str(it.maker),stock:STOCKTXT[st]+(st==='in_stock'&&q!==null?' '+q+(str(s.unit,10)?' '+str(s.unit,10):''):''),asOf:/^\d{4}-\d{2}-\d{2}/.test(String(s.asOf||''))?String(s.asOf).slice(0,10):'—',supply:str(j.supply&&j.supply.status,60)||'情報なし',links};}
+async function fetchStock(gtin,signal){if(!STOCK_ENDPOINT)return {state:'not_configured'};let res;try{res=await fetch(STOCK_ENDPOINT+(STOCK_ENDPOINT.includes('?')?'&':'?')+'gtin='+encodeURIComponent(gtin),{signal,cache:'no-store',headers:{Accept:'application/json'}});}catch(e){if(signal.aborted)throw e;return {state:'network_error'};}
+ if(res.status===401||res.status===403)return {state:'auth_error'};if(!res.ok)return {state:'network_error'};let j;try{j=await res.json();}catch(e){if(signal.aborted)throw e;return {state:'invalid_response'};}return normalizeStock(j,gtin);}
+function stockRender(r,gtin){const m=ST[r.state]||ST.invalid_response,f=r.state==='found';const b=$('stMatch');b.textContent=m[0];b.className='badge '+m[2];
+ const v={Name:f?r.name:m[1],Spec:f?r.spec||'—':'—',Maker:f?r.maker||'—':'—',Stock:f?r.stock:'—',AsOf:f?r.asOf:'—',Supply:f?r.supply:'—'};for(const k in v){$('st'+k).textContent=v[k];$('sd'+k).textContent=v[k];}
+ $('sdMatch').textContent=m[0];$('sdGtin').textContent=gtin||'—';$('stRetry').hidden=!['network_error','auth_error','invalid_response'].includes(r.state);
+ const ul=$('sdLinks');ul.textContent='';const ls=f?r.links:[];if(!ls.length){const li=document.createElement('li');li.textContent='なし';ul.appendChild(li);}for(const l of ls){const li=document.createElement('li'),a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=l.label+' ↗';li.appendChild(a);ul.appendChild(li);}}
+function stockReset(){if(stockCtl){stockCtl.abort();stockCtl=null;}$('stockBox').hidden=settings.mode!=='stock';stockRender({state:'idle'},'');}
+function stockLookup(){if(stockCtl){stockCtl.abort();stockCtl=null;}$('stockBox').hidden=settings.mode!=='stock';if(settings.mode!=='stock')return;const seq=resultSeq,g=lastGTIN;
+ if(!validGTIN(g)){stockRender({state:$('rawShort').textContent!=='—'?'no_gtin':'idle'},'');return;}
+ const ctl=new AbortController();stockCtl=ctl;let timedOut=false;const timer=setTimeout(()=>{timedOut=true;ctl.abort();},STOCK_TIMEOUT);stockRender({state:'loading'},g);
+ fetchStock(g,ctl.signal).catch(()=>timedOut?{state:'network_error'}:null).then(r=>{clearTimeout(timer);if(!r||stockCtl!==ctl||seq!==resultSeq||g!==lastGTIN||settings.mode!=='stock')return;stockCtl=null;stockRender(r,g);});}
 /* 成功音：Web Audio APIで生成（外部音声素材なし）。失敗しても読み取りには影響させない */
 let actx=null;
 function unlockAudio(){try{if(!settings.sound)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!actx)actx=new C();if(actx.state==='suspended')actx.resume().catch(()=>{});}catch(e){}}
@@ -131,21 +177,22 @@ document.addEventListener('pointerdown',unlockAudio,true);document.addEventListe
 /* パネル */
 let lastFocus=null;
 function openSheet(id){lastFocus=document.activeElement;$(id).hidden=false;$(id).querySelector('[data-close]').focus();}
-function closeSheets(){for(const id of ['settings','info'])$(id).hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();lastFocus=null;}
-$('openSettings').onclick=()=>openSheet('settings');$('openInfo').onclick=$('openRaw').onclick=()=>openSheet('info');
+function closeSheets(){for(const id of ['settings','info','stockSheet'])$(id).hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();lastFocus=null;}
+$('openSettings').onclick=()=>openSheet('settings');$('openStock').onclick=()=>openSheet('stockSheet');$('stRetry').onclick=()=>stockLookup();$('openInfo').onclick=$('openRaw').onclick=()=>openSheet('info');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=closeSheets;
 for(const s of document.querySelectorAll('.sheet'))s.addEventListener('click',e=>{if(e.target===s)closeSheets();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets();});
-for(const r of document.querySelectorAll('input[name=mode]'))r.onchange=()=>{if(r.checked&&Object.prototype.hasOwnProperty.call(MODES,r.value)){settings.mode=r.value;applySettings();saveSettings();}};
+for(const r of document.querySelectorAll('input[name=mode]'))r.onchange=()=>{if(r.checked&&Object.prototype.hasOwnProperty.call(MODES,r.value)){settings.mode=r.value;applySettings();saveSettings();stockLookup();}};
 $('sound').onchange=()=>{settings.sound=$('sound').checked;if(settings.sound)unlockAudio();saveSettings();};
 $('testSound').onclick=()=>{unlockAudio();if(!settings.sound){status('成功音はOFFです。');return;}setTimeout(beep,60);};
 /* 外部検索：ユーザー操作時のみ。その時点の検証済みGTINだけを使う */
 for(const [id,kind] of [['sExact','exact'],['sPMDA','PMDA'],['sDSJP','DSJP']])$(id).onclick=()=>{const url=searchURL(kind,lastGTIN);if(!url){setSearch(false);status('有効なGTINがないため検索できません。');return;}window.open(url,'_blank','noopener,noreferrer');};
+$('pmdaLink').onclick=()=>{const url=pmdaURL(lastGTIN);if(!url){setSearch(false);status('有効なGTINがないためPMDA添文を開けません。');return;}window.open(url,'_blank','noopener,noreferrer');};
 /* 読み取り開始・再スキャン：前回結果を必ず消去してから次の読み取りへ */
 $('start').onclick=async()=>{if(busy)return;stop();clearResult();let id=epoch;$('start').disabled=true;$('stop').disabled=false;status('カメラを起動中…');try{if(!navigator.mediaDevices?.getUserMedia)throw Error('HTTPSページをSafariまたはChromeで開いてください。写真読み取りも利用できます。');let s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(id!==epoch){s.getTracks().forEach(t=>t.stop());return;}stream=s;video.srcObject=s;$('view').classList.add('live');await deadline(video.play(),10000,'カメラ映像の再生に失敗しました。');if(id!==epoch)return;running=true;$('torch').disabled=!s.getVideoTracks()[0].getCapabilities?.().torch;status('カメラ起動成功。読み取りエンジンを準備中…');await init();if(id!==epoch||!running)return;status('読み取り中… バーコードにピントを合わせてください。');loop(id);}catch(e){if(id===epoch){stop();status('起動できません：'+(e.name==='NotAllowedError'?'Safariのカメラ許可を確認してください。':e.name==='NotReadableError'?'他のアプリがカメラを使用していないか確認してください。':e.message)+' ['+e.name+']');}}};
 $('stop').onclick=()=>{stop();status('停止しました。')};$('torch').onclick=async()=>{try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:!light}]});light=!light;$('torch').textContent=light?'ライトOFF':'ライト';}catch(e){status('ライトを操作できません。');}};
 async function photo(input){let f=input.files?.[0];input.value='';if(!f||busy)return;stop();clearResult();const seq=resultSeq;busy=true;$('start').disabled=true;let url=URL.createObjectURL(f);try{status('画像を読み取り中…');let img=new Image();img.src=url;await img.decode();let res=await decode(frame(img,img.naturalWidth,img.naturalHeight,false));if(!res.length&&Math.max(img.naturalWidth,img.naturalHeight)>1920){let w=img.naturalWidth,h=img.naturalHeight;canvas.width=Math.min(1600,w);canvas.height=Math.min(1600,h);ctx.drawImage(img,Math.floor((w-canvas.width)/2),Math.floor((h-canvas.height)/2),canvas.width,canvas.height,0,0,canvas.width,canvas.height);res=await decode(ctx.getImageData(0,0,canvas.width,canvas.height));}if(seq!==resultSeq)return;if(res.length)show(res[0]);else status('認識できません。反射を避け、バーコードを大きく撮影してください。');}catch(e){if(seq===resultSeq)status('画像処理エラー：'+e.message);}finally{URL.revokeObjectURL(url);busy=false;$('start').disabled=false;}};
 for(let id of ['capture','file'])$(id).onchange=()=>photo($(id));$('copy').onclick=async()=>{if(!validGTIN(lastGTIN))return;try{await navigator.clipboard.writeText(lastGTIN);status('GTINをコピーしました。');}catch(e){status('コピーできません。GTINを長押しして選択してください。');}};window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});$('diagnostic').textContent='動作環境：JavaScript有効 / '+(window.isSecureContext?'安全なコンテキスト':'安全なコンテキストではありません')+' / '+(navigator.mediaDevices?.getUserMedia?'カメラAPIあり':'カメラAPIなし')+' / '+(window.top===window.self?'独立ページ':'埋め込みページ');
-if(!loadSettings())$('saveState').textContent='保存済み設定を読み込めません。初期設定（スタンドアロン・成功音ON）で動作します。';applySettings();setSearch(false);
+if(!loadSettings())$('saveState').textContent='保存済み設定を読み込めません。初期設定（スタンドアロン・成功音ON）で動作します。';applySettings();setSearch(false);stockReset();
 status(navigator.mediaDevices?.getUserMedia?'「スキャン開始」を押してください。':'ライブカメラは利用できません。HTTPSの独立ページをSafariで開くか、写真読み取りを試してください。'+(window.isSecureContext?'':'（安全なコンテキストではありません）'));
 </script></body></html>
